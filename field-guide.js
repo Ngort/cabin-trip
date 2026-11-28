@@ -91,8 +91,6 @@ function drawFilm() {
     const depth = Math.min(1, Math.max(-1, index - position));
     frame.style.setProperty('--leaf-angle', -5 * depth + 'deg');
     frame.style.setProperty('--paper-rotation', 1.45 * depth + 'deg');
-    frame.style.setProperty('--image-scale', 1 + Math.abs(depth) * .03);
-    frame.style.setProperty('--crop', Math.abs(depth) * 1.5 + '%');
   });
 }
 
