@@ -3,6 +3,8 @@ const prints = [...document.querySelectorAll('.map-print')];
 
 const themeMeta = document.querySelector('meta[name=theme-color]');
 const header = document.querySelector('header');
+const cover = document.querySelector('.cover');
+const coverShot = cover.querySelector('.cover-shot');
 const atlas = document.querySelector('.atlas');
 const mapObject = document.querySelector('#road-map');
 const navLinks = [...document.querySelectorAll('nav a')];
@@ -50,6 +52,8 @@ function attachRoad() {
 
 function measure() {
   geometry = {
+    coverHeight: cover.offsetHeight,
+    shotHeight: coverShot.offsetHeight,
     stops: stops.map(stop => scrollY + stop.getBoundingClientRect().top + stop.offsetHeight * .25),
     sections: sections.map(section => scrollY + section.getBoundingClientRect().top),
     houseStart: scrollY + house.getBoundingClientRect().top - header.offsetHeight,
@@ -169,9 +173,27 @@ function drawCards() {
   showOuting();
 }
 
+function drawCover() {
+  const end = geometry.coverHeight - geometry.shotHeight;
+  const past = scrollY >= geometry.coverHeight - header.offsetHeight - 1;
+  if (header.classList.contains('past-cover') !== past) header.classList.toggle('past-cover', past);
+  if (header.inert !== !past) header.inert = !past;
+  if (past || reduced.matches) return;
+  const progress = clamp(scrollY / Math.max(1, end));
+  const exit = clamp((scrollY - end) / geometry.shotHeight);
+  const paper = interval(exit, 0, .87);
+  cover.style.setProperty('--zoom', 1 + .14 * interval(progress, 0, 1));
+  cover.style.setProperty('--title-alpha', 1 - interval(progress, .17, .48));
+  cover.style.setProperty('--title-rise', -34 * interval(progress, .08, .52) + 'px');
+  cover.style.setProperty('--route-alpha', interval(progress, .42, .74) * (1 - paper));
+  cover.style.setProperty('--route-rise', 20 * (1 - interval(progress, .42, .79)) + 'px');
+  cover.style.setProperty('--paper-alpha', .3 * progress + .7 * paper);
+}
+
 function draw() {
   queued = false;
   const y = scrollY + geometry.sightline;
+  drawCover();
   shadePage(y);
   traceRoad(y);
   drawCards();
@@ -220,6 +242,10 @@ mapObject.addEventListener('load', attachRoad);
 attachRoad();
 addEventListener('scroll', schedule, {passive:true});
 addEventListener('resize', measure);
+reduced.addEventListener('change', () => {
+  cover.removeAttribute('style');
+  measure();
+});
 new ResizeObserver(measure).observe(document.body);
 document.fonts.ready.then(measure);
 readingMotion.addEventListener('change', () => {

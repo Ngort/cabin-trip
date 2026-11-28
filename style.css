@@ -20,13 +20,32 @@ header{position:sticky;top:0;z-index:20;background:var(--ambient);color:#292c24;
 .est{font:13px/1 var(--mono);opacity:.8}
 nav{margin-left:auto;display:flex;gap:clamp(16px,2.6vw,40px)}
 nav a{text-decoration:none;font-size:15px}nav a:hover,nav a[aria-current]{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:5px}
-.cover{max-width:1440px;margin:auto;padding:clamp(36px,6vh,70px) 7.5% clamp(42px,6vw,85px)}
-.book-title{display:flex;align-items:baseline;justify-content:space-between;padding:0 2px 23px}
-h1{font-size:clamp(62px,8vw,125px);letter-spacing:-.073em;line-height:1}
-.season{font-size:clamp(19px,2.2vw,34px);letter-spacing:-.035em}
-.opening-plate{margin:0}.plate-mat{overflow:hidden;background:#fffaf0;padding:8px;border:1px solid #777a622f;box-shadow:0 1px 2px #40372229,1px 9px 17px -13px #5d473766}
-.plate-mat img{display:block;width:100%;height:clamp(280px,52svh,640px);object-fit:cover;object-position:50% 86%}
-.opening-plate figcaption{display:flex;justify-content:space-between;gap:16px;padding:11px 1px 0;color:#52594d;font:12px/1.4 var(--mono)}
+.cover{position:relative;background:var(--ambient);--title-alpha:1;--route-alpha:1;--paper-alpha:0;--zoom:1;--title-rise:0px;--route-rise:0px}
+.cover-shot{position:relative;height:100vh;height:100svh;isolation:isolate;overflow:clip}
+.cover-landscape,.cover-sky,.cover-shot:after{position:absolute;inset:0;width:100%;height:100%}
+.cover-landscape{object-fit:cover;object-position:54% 54%;transform-origin:65% 68%;transform:scale(var(--zoom))}
+.cover-sky{background:radial-gradient(ellipse 47% 37% at 69% 28%,#fff1ca50,transparent 87%);pointer-events:none}
+.cover-shot:after{content:"";background:linear-gradient(0deg,var(--ambient),transparent 74%);opacity:var(--paper-alpha);pointer-events:none}
+.cover-titles,.cover-route{position:absolute;left:69%;color:#272e20;text-align:center;width:max-content;max-width:94%;z-index:1}
+.cover-titles{top:27%;transform:translate(-50%,calc(-50% + var(--title-rise)));opacity:var(--title-alpha)}
+.cover-season{font-size:clamp(19px,2vw,31px);line-height:1.1;letter-spacing:.015em;margin:0 0 .65em}
+.cover h1{font:400 clamp(76px,10vw,170px)/.86 var(--book);letter-spacing:-.061em}
+.cover-route{top:46%;transform:translate(-50%,calc(-50% + var(--route-rise)));font-size:clamp(25px,3.7vw,62px);line-height:1.05;letter-spacing:-.045em;opacity:var(--route-alpha)}
+.cover-route i{font-size:.75em;font-style:normal;letter-spacing:0}
+.js header{position:fixed;inset:0 0 auto;visibility:hidden;transform:translateY(-100%);transition:transform .3s ease}
+.js .past-cover{visibility:visible;transform:translateY(0)}
+@media(prefers-reduced-motion:no-preference){
+  .js .cover{height:206svh;--route-alpha:0}
+  .js .cover-shot{position:sticky;top:0}
+  .js .cover-route{top:32%}
+}
+@media(max-width:680px){
+  .cover-landscape{object-position:66% 50%}
+  .cover-titles,.cover-route{left:50%}
+  .cover-titles{top:26%}.cover-season{font-size:21px}
+  .cover h1{font-size:clamp(77px,17.8vw,118px)}
+  .cover-route{font-size:clamp(30px,8vw,50px)}
+}
 /* The letter and its paper inserts keep their own color as the room darkens. */
 .invitation,.agenda,.packing,.lexicon{position:relative;padding:clamp(64px,8vw,130px) 7.5%}
 .invitation,.agenda{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(220px,.75fr);align-items:center;gap:5%;max-width:1440px;margin:auto}
@@ -84,9 +103,6 @@ h1{font-size:clamp(62px,8vw,125px);letter-spacing:-.073em;line-height:1}
 @media(max-width:980px){.journey{gap:3%;padding-inline:3%}.atlas-head{padding:6px 12px}.atlas-head b{font-size:27px}.atlas-head span{font-size:10px}.apron{min-height:110px}.map-print{height:94px;width:95%}.map-print figcaption span,.map-print figcaption small{font-size:11px}.est{display:none}.gloss{padding:20px}}
 @media(max-width:680px){
 :root{--header:54px}.masthead{padding:0 4%;gap:5px}.brand{font-size:18px;gap:4px}.brand img{width:24px}nav{gap:clamp(7px,2.5vw,15px)}nav a{font-size:13px}
-.cover{padding:38px 5% 44px}.book-title{padding:0 0 17px}.book-title h1{font-size:clamp(53px,12.5vw,78px)}.season{font-size:18px}
-.plate-mat{padding:5px}.plate-mat img{height:clamp(255px,43svh,430px);object-position:52% 62%}
-.opening-plate figcaption{flex-direction:column;gap:3px;font-size:11px;line-height:1.4}
 .invitation,.agenda,.lexicon{display:block;padding:36px 6% 54px}.invitation{padding-top:8px}.letter,.agenda-leaf,.packing-page{padding:27px 23px}.letter h2{font-size:35px}.letter p:not(.eyebrow){font-size:23px;line-height:1.46}
 .gloss{width:84%;max-width:320px;padding:18px}.kairos,.air{margin:17px 0 0 auto}.gloss h3{font-size:31px}.gloss p{font-size:16px}
 .journey{display:block;padding:10px 3.5% 36px}.atlas{top:var(--header);z-index:5;margin:0 auto;box-shadow:0 5px 10px #49352555}
