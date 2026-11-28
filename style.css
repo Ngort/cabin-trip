@@ -82,6 +82,7 @@ h1{font-size:clamp(62px,8vw,125px);letter-spacing:-.073em;line-height:1}
 .js .film-track{display:flex;gap:4vw;padding:20px 7.5vw;width:max-content;will-change:transform}
 .js .film-frame{flex:none;width:min(74vw,950px);transform:perspective(1000px) rotateY(var(--leaf-angle,0deg)) rotate(var(--paper-rotation,0deg))}}
 .agenda-leaf{background:#f5eddb;transform:rotate(-.4deg);--rest-angle:-.4deg;box-shadow:1px 2px 0 #cabda7,2px 4px 0 #e7dac1,3px 9px 14px #130e0c44}
+.agenda-margins{display:grid;gap:20px}.agenda-margins .air{margin-top:0}
 .agenda dl{margin-top:24px}.agenda dt{font:15px var(--mono);margin:20px 0 6px}.agenda dd{font-size:19px}
 .evening-print{max-width:450px;transform:rotate(-1deg);margin:27px 0 1px;border:5px solid #f9f0de;box-shadow:0 1px 3px #33281855}
 .evening-print img{width:100%;height:auto;display:block}.air{--rest-angle:.7deg;background:#e7e8db}
