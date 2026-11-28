@@ -31,7 +31,7 @@ h1{font-size:clamp(62px,8vw,125px);letter-spacing:-.073em;line-height:1}
 .invitation,.agenda,.packing,.lexicon{position:relative;padding:clamp(64px,8vw,130px) 7.5%}
 .invitation,.agenda{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(220px,.75fr);align-items:center;gap:5%;max-width:1440px;margin:auto}
 .invitation{padding-top:clamp(20px,3vw,48px)}
-.page,.gloss,.film-frame{isolation:isolate;position:relative;background:var(--paper);color:var(--ink);box-shadow:var(--soft-shadow);border:1px solid #83776030}
+.page,.gloss{isolation:isolate;position:relative;background:var(--paper);color:var(--ink);box-shadow:var(--soft-shadow);border:1px solid #83776030}
 .page:after,.gloss:after{content:"";pointer-events:none;position:absolute;inset:0;z-index:-1;background:url(assets/grain.png);opacity:.095;mix-blend-mode:multiply}
 .letter,.agenda-leaf,.packing-page,.definition{padding:clamp(32px,4vw,68px)}
 .letter{--rest-angle:-.6deg;transform:rotate(var(--rest-angle));background:linear-gradient(176deg,transparent 48%,#a5937020 49%,#fff9e9a1 49.2%,transparent 50%),#fbf8ee}
@@ -65,22 +65,6 @@ h1{font-size:clamp(62px,8vw,125px);letter-spacing:-.073em;line-height:1}
 .stop-leaf .gloss{width:84%;margin:-2px 3% 0 auto;--rest-angle:1.5deg}
 .stop-leaf .nostos{margin:0 auto clamp(65px,13vh,150px) 3%;--rest-angle:-1.3deg;background:#f0e8d8}
 .type-strike{animation:strike .001s step-end backwards}@keyframes strike{from{opacity:0}to{opacity:1}}
-/* A low light falls across the pages once the drive reaches the house. */
-.film-chapter{position:relative;color:#f4e9d5;background:var(--ambient)}
-.film-stage{overflow:hidden;background:radial-gradient(ellipse at 19% 104%,#b6743c32,transparent 60%);padding:clamp(30px,5vh,62px) 0}
-.film-heading,.film-foot{margin:0 7.5%;display:flex;align-items:end;justify-content:space-between;gap:15px}
-.film-heading h2{font-size:clamp(52px,5.6vw,86px)}
-.house-address{text-align:right;color:#e2d3bd}
-.film-window{overflow:clip}.film-track{display:grid;justify-items:center;gap:28px;padding:24px 7.5%}
-.film-frame{width:100%;max-width:950px;padding:9px 9px 0;background:#f2e9d8;box-shadow:0 9px 24px #0d080840}
-.film-frame img{display:block;width:100%;height:clamp(240px,46svh,570px);object-fit:cover;object-position:50% 55%}
-.film-frame:first-child img{object-position:42% 57%}
-.film-frame figcaption{padding:12px 12px 14px}.film-frame h3{font-size:clamp(20px,1.75vw,29px);letter-spacing:-.02em}
-.film-foot{justify-content:end;font-size:12px;color:#d8c9b7}
-@media(min-height:540px) and (prefers-reduced-motion:no-preference){
-.js .film-chapter{height:390svh}.js .film-stage{position:sticky;top:var(--header);height:calc(100svh - var(--header));display:flex;flex-direction:column;justify-content:center}
-.js .film-track{display:flex;gap:4vw;padding:20px 7.5vw;width:max-content;will-change:transform}
-.js .film-frame{flex:none;width:min(74vw,950px);transform:perspective(1000px) rotateY(var(--leaf-angle,0deg)) rotate(var(--paper-rotation,0deg))}}
 .agenda-leaf{background:#f5eddb;transform:rotate(-.4deg);--rest-angle:-.4deg;box-shadow:1px 2px 0 #cabda7,2px 4px 0 #e7dac1,3px 9px 14px #130e0c44}
 .agenda-margins{display:grid;gap:20px}.agenda-margins .air{margin-top:0}
 .agenda dl{margin-top:24px}.agenda dt{font:15px var(--mono);margin:20px 0 6px}.agenda dd{font-size:19px}
@@ -110,9 +94,86 @@ h1{font-size:clamp(62px,8vw,125px);letter-spacing:-.073em;line-height:1}
 .map-surface{width:100%;aspect-ratio:auto;height:clamp(115px,21svh,205px);overflow:hidden}.map-surface object{position:absolute;left:0;top:50%;height:auto;aspect-ratio:8/5;transform:translateY(-50%)}
 .apron{min-height:65px;padding:3px 5%}.map-print{height:61px;gap:8px;width:82%;max-width:335px;padding:4px;grid-template-columns:32% 1fr}.map-print .pushpin{left:32%;width:8px;height:11px}.map-print b{font-size:18px}.map-print figcaption span,.map-print figcaption small{font-size:10px}.apron:after,.apron:before{font-size:14px}
 .stops{padding:6vh 2% 5vh;gap:13vh}.stop{padding:23px}.stop p:not(.eyebrow){font-size:18px}.stop .annotation{font-size:15px}
-.film-heading,.film-foot{margin-inline:6%}.house-address{font-size:11px}.film-frame{padding:6px 6px 0}.film-frame figcaption{padding:10px}.film-frame img{height:clamp(195px,38svh,430px)}.js .film-frame{width:83vw}
 .lexicon:before{width:94%}.definition{margin:15px 0 0 auto;width:90%;padding:22px}.packing{padding:10px 6% 50px}
 }
 @media(max-width:370px){.masthead{padding:0 2.5%}.brand{font-size:16px}.brand img{width:21px}nav{gap:6px}nav a{font-size:12px}}
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{animation-duration:.001s!important;animation-delay:0s!important;transition:none!important}.js .stop.future{transform:none}}
-@media(scripting:none){.journey{background:linear-gradient(#e9e6d6,#393a38)}.film-chapter,.agenda,.lexicon,.packing{background:#302820}.atlas{position:relative;top:auto}.apron{display:flex;flex-wrap:wrap;gap:14px}.map-print{width:min(100%,340px)}}
+@media(scripting:none){.journey{background:linear-gradient(#e9e6d6,#393a38)}.house-wall,.eboracum,.agenda,.lexicon,.packing{background:#302820}.atlas{position:relative;top:auto}.apron{display:flex;flex-wrap:wrap;gap:14px}.map-print{width:min(100%,340px)}}
+
+/* The six photographs share one framed cork board. */
+.house-wall{max-width:1320px;margin:auto;padding:clamp(42px,6vw,84px) 6% 48px;color:#f8ecdc}
+.wall-heading{display:flex;justify-content:space-between;align-items:end;gap:14px;margin:0 0 22px}
+.house-address{text-align:right;font:13px/1.4 var(--mono);color:#e2d3bd}
+.cork-frame{padding:clamp(7px,1vw,13px);background:repeating-linear-gradient(3deg,#62503f 0 1px,#765b42 2px 4px,#80664e 5px 7px);box-shadow:inset 0 1px 2px #b49b79,inset 0 -3px 4px #33261c,0 14px 34px #120c0a55}
+.cork-board{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(24px,3vw,45px) 6%;padding:clamp(29px,4vw,55px) 8%;background-color:#ad855d;background-image:linear-gradient(125deg,#e5c89640,#a7794512 50%,#553d273e),url(assets/cork.webp);background-size:auto,280px;box-shadow:inset 0 2px 6px #43312188}
+.wall-print{--slant:-2deg;margin:0;padding:7% 7% 0;position:relative;transform:rotate(var(--slant));transform-origin:50% 5%;background:linear-gradient(110deg,#fff7e6,#eee4d0);color:#35352b;box-shadow:1px 2px 2px #3d2c2355,4px 9px 11px -5px #39251d88}
+.wall-print:nth-child(3n+2){--slant:2.3deg}.wall-print:nth-child(3n){--slant:-.8deg}
+.wall-print img{display:block;width:100%;height:auto;aspect-ratio:4/5;object-fit:cover}
+.wall-print:first-child img{object-position:22% center}.wall-print:nth-child(3) img{object-position:28% center}
+.wall-print figcaption{font:clamp(15px,1.6vw,23px)/1.2 var(--book);padding:8% 0 10%;text-align:center}
+.wall-pin{width:13px;height:13px;position:absolute;z-index:1;top:1.3%;left:calc(50% - 6px);border-radius:50%;background:radial-gradient(at 34% 25%,#fff3cd 0%,#c9a76f 25%,#926f42 62%,#5a432e 90%);box-shadow:1px 2px 1px #49351e77,2px 4px 3px #49351e55}
+.wall-print.settled{animation:pin-settle .62s ease-out both}.wall-print.settled .wall-pin{animation:pin-press .38s .12s both}
+@keyframes pin-settle{from{transform:perspective(600px) translateY(-9px) rotateX(8deg) rotate(calc(var(--slant) - 3deg))}to{transform:rotate(var(--slant))}}
+@keyframes pin-press{from{transform:translate(1px,-7px) scale(1.2);opacity:0}to{transform:none;opacity:1}}
+.wall-source{text-align:right;font:12px var(--mono);margin:15px 0 0;color:#dfd1be}
+
+/* The quiet, static layout doubles as the reduced-motion edition. */
+.eboracum{position:relative;background:#28241f;color:#f1e5cf}
+.reading-room{max-width:1440px;margin:auto;padding:58px 7.5%}
+.reading-head{position:relative;margin-bottom:22px}
+.name-leaves{display:block}.name-leaves span{display:inline}.name-leaves span+span:before{content:" · ";font-size:.4em}.name-note,.outing-note{max-width:53ch;margin-top:10px;color:#dfd3be;font-size:17px}
+.card-table{position:relative;isolation:isolate;padding:30px 4%;background:radial-gradient(ellipse at 65% 40%,#40544840,transparent 70%),#273e35;border-radius:3px;box-shadow:inset 0 0 22px #131c1744}
+.table-surface{position:absolute;inset:0;pointer-events:none;opacity:.14;background:url(assets/grain.png);mix-blend-mode:soft-light}
+.tarot-list{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:22px}
+.deal{position:relative}.tarot-face,.tarot-back{border:1px solid #b9a57f;border-radius:10px}
+.tarot-face{position:relative;padding:10px 8% 16px;display:flex;flex-direction:column;align-items:center;text-align:center;background:#f6edda url(assets/grain.png);background-blend-mode:soft-light;color:#363a2c;box-shadow:0 3px 6px #131a1633}
+.tarot-face:before,.tarot-back:before{content:"";position:absolute;inset:5px;pointer-events:none;border:1px solid #a79063;border-radius:6px}
+.arcana{font:13px/1 var(--book);color:#6d593a;margin:4px 0 9px}
+.tarot-face img{width:100%;height:auto;aspect-ratio:1.2;object-fit:cover;border-radius:45% 45% 2px 2px;border:1px solid #af9873}
+.tarot-face h3{font-size:clamp(24px,2.2vw,34px);margin:11px 0 5px}
+.card-place{font:12px/1.25 var(--mono);color:#5c5748}
+.card-reading{font-size:clamp(14px,1.05vw,17px);line-height:1.3;margin-top:10px}
+.tarot-back,.deck-base,.card-shadow{display:none}
+.tarot-back{background:repeating-linear-gradient(45deg,transparent 0 6px,#b8a16a1a 6px 7px),repeating-linear-gradient(-45deg,transparent 0 6px,#b8a16a1a 6px 7px),#283f36;color:#e4c38b}
+.tarot-back:after{content:"";position:absolute;inset:10px;border:1px solid #bfa77799;border-radius:4px}
+.back-emblem{position:absolute;top:50%;left:50%;width:65%;aspect-ratio:.72;transform:translate(-50%,-50%);border:3px double #c8ae78;border-radius:50%;background:linear-gradient(#17231c20,#17231c20),url(assets/solstice-print.webp) 78% 41%/auto 120%;box-shadow:0 0 0 7px #2a3d33,0 0 0 8px #a38e63}
+@media(min-height:510px) and (prefers-reduced-motion:no-preference), (min-width:681px) and (min-height:360px) and (prefers-reduced-motion:no-preference){
+.js .eboracum{height:425svh}
+.js .reading-room{position:sticky;top:var(--header);height:calc(100svh - var(--header));display:flex;flex-direction:column;justify-content:center;padding:3vh 7.5%}
+.js .reading-head{margin-bottom:2vh}
+.js .name-leaves{display:grid}.js .name-leaves span{grid-area:1/1;opacity:0;will-change:opacity,transform}.js .name-leaves span:first-child{opacity:1}.js .name-leaves span+span:before{content:none}
+.js .name-note,.js .outing-note{margin:0}.js .name-text{display:grid;min-height:2.8em;margin-top:10px}.js .name-text p{grid-area:1/1;align-self:start}
+.js .card-table{height:min(55svh,545px);padding:0;overflow:clip;--card-w:min(32vw,26svh,250px);--card-h:min(49vw,40svh,386px)}
+.js .tarot-list{position:absolute;inset:0;display:block}
+.js .deck-base,.js .deal{display:block;position:absolute;left:var(--home-x,26%);top:51%;width:var(--card-w);height:var(--card-h);margin-left:calc(-.5 * var(--card-w));margin-top:calc(-.5 * var(--card-h))}
+.js .deck-base{background:repeating-linear-gradient(0deg,#a8926d 0 1px,#d2c19c 1px 2px,#b8a78a 2px 3px);border-radius:10px;transform:rotate(-5deg);box-shadow:2px 7px 9px #131b1688}
+.js .deck-base .tarot-back{transform:translate(-1px,-4px)}
+.js .card-body,.js .card-turn,.js .tarot-back,.js .tarot-face,.js .card-shadow{position:absolute;inset:0}
+.js .card-body{perspective:900px;will-change:transform}
+.js .card-turn{transform-style:preserve-3d;transform-origin:46% 52%;will-change:transform}
+.js .tarot-back,.js .tarot-face{backface-visibility:hidden;-webkit-backface-visibility:hidden}
+.js .tarot-back{display:block;transform:translateZ(.6px)}
+.js .tarot-face{transform:rotateY(180deg) translateZ(.7px);padding:3% 8% 6%}
+.js .tarot-face img{min-height:0;flex:1;max-height:56%;object-fit:cover}
+.js .tarot-face h3{font-size:clamp(19px,min(2.1vw,3.6svh),31px);margin:5% 0 2%}
+.js .card-reading{font-size:clamp(12px,min(1.1vw,1.9svh),16px);margin:4% 0 0}
+.js .card-place{font-size:clamp(11px,1vw,13px)}
+.js .card-shadow{display:block;border-radius:9px;background:#161710;transform-origin:center;will-change:transform,opacity,filter}
+.js .tarot-face:after,.js .deal .tarot-back:after{content:"";position:absolute;inset:0;pointer-events:none;border:0;border-radius:9px;background:linear-gradient(115deg,#fff9de88,transparent 60%,#41372766);opacity:var(--sheen,0)}
+}
+@media(max-width:680px){
+.house-wall{padding:52px 5% 34px}.house-address{font-size:11px}.wall-heading{margin-bottom:15px}
+.cork-board{grid-template-columns:repeat(2,minmax(0,1fr));padding:24px 8%;gap:22px 9%}.wall-pin{width:9px;height:9px;left:calc(50% - 4px)}
+.reading-room{padding:40px 6%}.name-leaves{font-size:clamp(33px,8.5vw,48px)}.name-note,.outing-note{font-size:16px}
+.tarot-list{grid-template-columns:minmax(0,1fr);justify-items:center}.deal{width:min(100%,275px)}
+.js .reading-room{padding-inline:4%}.js .card-table{--card-w:min(52vw,26svh);--card-h:min(85vw,42svh)}
+.js .deck-base,.js .deal{--home-x:22%}.js .deck-base{transform:rotate(-5deg) scale(.76)}.js .card-reading{font-size:13px}
+}
+
+@media(min-width:681px) and (min-height:360px) and (max-height:509px) and (prefers-reduced-motion:no-preference){
+.js .reading-room{display:grid;grid-template-columns:1fr 1.65fr;align-items:center;gap:4%;padding:12px 4%}
+.js .reading-head{margin:0}.js .name-leaves{font-size:clamp(27px,4vw,46px)}
+.js .card-table{height:100%;max-height:310px;--card-w:min(20vw,42svh);--card-h:min(30vw,68svh)}
+}
+.js .reading-head .name-text p{pointer-events:none}
+@media(prefers-reduced-motion:reduce){.name-leaves span,.name-text p{opacity:1!important;transform:none!important}.deal .card-body,.deal .card-turn{transform:none!important}}
