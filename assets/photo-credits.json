@@ -10,13 +10,23 @@
     "changes": "Resized and compressed for display."
   },
   {
-    "file": "boston.jpg",
-    "subject": "Back Bay at night across the Charles River",
-    "title": "Boston night skyline from across the Charles September 2025.jpg",
-    "author": "4300streetcar",
-    "source": "https://commons.wikimedia.org/wiki/File:Boston_night_skyline_from_across_the_Charles_September_2025.jpg",
-    "license": "CC BY 4.0",
-    "licenseUrl": "https://creativecommons.org/licenses/by/4.0",
+    "file": "cambridge.jpg",
+    "subject": "Snow falling on Massachusetts Avenue in Harvard Square",
+    "title": "Harvard Square in a snowstorm (51307543639).jpg",
+    "author": "Chris Rycroft",
+    "source": "https://commons.wikimedia.org/wiki/File:Harvard_Square_in_a_snowstorm_(51307543639).jpg",
+    "license": "CC BY 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+    "changes": "Resized and compressed for display."
+  },
+  {
+    "file": "diner.jpg",
+    "subject": "The Boulevard Diner’s neon lights at night",
+    "title": "Boulevard Diner.jpg",
+    "author": "Elizabeth B. Thomsen",
+    "source": "https://commons.wikimedia.org/wiki/File:Boulevard_Diner.jpg",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
     "changes": "Resized and compressed for display."
   },
   {

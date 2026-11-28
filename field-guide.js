@@ -1,106 +1,146 @@
-// The letter, stop descriptions and packing list live in index.html.
 const stops = [...document.querySelectorAll('.stop')];
-const pins = [...document.querySelectorAll('[data-pin]')];
+const prints = [...document.querySelectorAll('.map-print')];
 const cover = document.querySelector('.cover');
+const coverStage = document.querySelector('.cover-stage');
 const coverArt = document.querySelector('.cover-art');
-const route = document.querySelector('#way');
-const routeInk = document.querySelector('.ink-route');
-const traveller = document.querySelector('.traveller');
-const caption = document.querySelector('#map-caption');
-const map = document.querySelector('.map-surface');
+const header = document.querySelector('header');
+const atlas = document.querySelector('.atlas');
+const mapObject = document.querySelector('#road-map');
 const navLinks = [...document.querySelectorAll('nav a')];
 const sections = navLinks.map(link => document.querySelector(link.hash));
-const reduced = matchMedia('(prefers-reduced-motion: reduce)');
-const smallScreen = matchMedia('(max-width: 680px)');
-const routeLength = route.getTotalLength();
-const waypoint = [0, .36, .69, 1];
-const clamp = value => Math.max(0, Math.min(1, value));
-const coverStage = document.querySelector('.cover-stage');
-const filmChapter = document.querySelector('.film-chapter');
+const album = document.querySelector('.film-chapter');
 const filmStage = document.querySelector('.film-stage');
-const filmWindow = document.querySelector('.film-window');
 const filmTrack = document.querySelector('.film-track');
-const frames = [...filmTrack.querySelectorAll('.film-frame')];
-const previousFrame = document.querySelector('#film-prev');
-const nextFrame = document.querySelector('#film-next');
-const frameCount = document.querySelector('#film-count');
-const filmPinned = matchMedia('(min-height: 540px) and (prefers-reduced-motion: no-preference)');
-let filmMetrics = {};
-let frameIndex = 0;
-let stopOffsets = [];
-let sectionOffsets = [];
-let activeStop = -1;
+const frames = [...document.querySelectorAll('.film-frame')];
+const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+const small = matchMedia('(max-width:680px)');
+const pinnedFilm = matchMedia('(min-height:540px) and (prefers-reduced-motion:no-preference)');
+const clamp = value => Math.max(0, Math.min(1, value));
+let road;
+let geometry = {};
 let queued = false;
+let currentStop = -1;
+let lastFilm = -1;
+let lastProgress = -1;
 
-document.documentElement.classList.add('js');
-routeInk.style.strokeDasharray = routeLength + ' ' + routeLength;
+function attachRoad() {
+  let svg;
+  try { svg = mapObject.contentDocument?.documentElement; } catch { return; }
+  if (!svg?.matches('svg')) return;
+  const path = svg.querySelector('#way');
+  road = {
+    path, ink: svg.querySelector('.ink-route'), dot: svg.querySelector('.traveller'),
+    length: path.getTotalLength(), waypoints: svg.dataset.waypoints.split(',').map(Number),
+    bounds: svg.viewBox.baseVal
+  };
+  road.ink.style.strokeDasharray = road.length + ' ' + road.length;
+  lastProgress = -1;
+  schedule();
+}
 
 function measure() {
-  stopOffsets = stops.map(stop => stop.getBoundingClientRect().top + scrollY + stop.offsetHeight * .28);
-  sectionOffsets = sections.map(section => section.getBoundingClientRect().top + scrollY);
-  filmMetrics = {
-    start: filmChapter.getBoundingClientRect().top + scrollY - document.querySelector('header').offsetHeight,
-    range: Math.max(1, filmChapter.offsetHeight - filmStage.offsetHeight),
-    travel: frames.at(-1).offsetLeft - frames[0].offsetLeft
+  geometry = {
+    stops: stops.map(stop => scrollY + stop.getBoundingClientRect().top + stop.offsetHeight * .25),
+    sections: sections.map(section => scrollY + section.getBoundingClientRect().top),
+    filmStart: scrollY + album.getBoundingClientRect().top - header.offsetHeight,
+    filmRange: Math.max(1, album.offsetHeight - filmStage.offsetHeight),
+    filmTravel: frames.at(-1).offsetLeft - frames[0].offsetLeft,
+    coverRun: Math.max(1, coverStage.offsetHeight - cover.offsetHeight),
+    // On a phone the letter is read in the space below the pinned atlas.
+    sightline: small.matches ? (innerHeight + header.offsetHeight + atlas.offsetHeight) / 2 : innerHeight * .57
   };
+  lastFilm = -1;
   schedule();
+}
+
+function traceRoad(sightline) {
+  const offsets = geometry.stops;
+  let segment = 0;
+  while (segment < offsets.length - 2 && sightline > offsets[segment + 1]) segment++;
+  const reached = Math.max(0, offsets.filter(offset => offset <= sightline + 1).length - 1);
+  if (currentStop !== reached) {
+    currentStop = reached;
+    prints.forEach((print, index) => {
+      print.classList.toggle('pinned', index <= reached);
+      print.setAttribute('aria-hidden', index !== reached ? 'true' : 'false');
+    });
+  }
+  if (!road) return;
+  const fraction = clamp((sightline - offsets[segment]) / (offsets[segment + 1] - offsets[segment]));
+  const progress = road.waypoints[segment] + fraction * (road.waypoints[segment + 1] - road.waypoints[segment]);
+  if (progress === lastProgress) return;
+  lastProgress = progress;
+  const point = road.path.getPointAtLength(progress * road.length);
+  road.ink.style.strokeDashoffset = (1 - progress) * road.length;
+  road.dot.setAttribute('cx', point.x);
+  road.dot.setAttribute('cy', point.y);
+  mapObject.style.transformOrigin = (100 * point.x / road.bounds.width) + '% ' + (100 * point.y / road.bounds.height) + '%';
+}
+
+function drawFilm() {
+  if (!pinnedFilm.matches) {
+    filmTrack.style.removeProperty('transform');
+    return;
+  }
+  const progress = clamp((scrollY - geometry.filmStart) / geometry.filmRange);
+  if (progress === lastFilm) return;
+  lastFilm = progress;
+  const position = progress * (frames.length - 1);
+  filmTrack.style.transform = 'translate3d(' + (-geometry.filmTravel * progress) + 'px,0,0)';
+  frames.forEach((frame, index) => {
+    const depth = Math.min(1, Math.max(-1, index - position));
+    frame.style.setProperty('--leaf-angle', -5 * depth + 'deg');
+    frame.style.setProperty('--paper-rotation', 1.45 * depth + 'deg');
+    frame.style.setProperty('--image-scale', 1 + Math.abs(depth) * .03);
+    frame.style.setProperty('--crop', Math.abs(depth) * 1.5 + '%');
+  });
 }
 
 function draw() {
   queued = false;
-  if (!reduced.matches && scrollY <= coverStage.offsetHeight) {
-    cover.style.setProperty('--open', clamp(scrollY / Math.max(1, coverStage.offsetHeight - cover.offsetHeight)));
-  }
+  const y = scrollY + geometry.sightline;
+  if (!reduced.matches) cover.style.setProperty('--open', clamp(scrollY / geometry.coverRun));
+  traceRoad(y);
   drawFilm();
-  const sightline = scrollY + innerHeight * (smallScreen.matches ? .76 : .58);
-  let segment = 0;
-  while (segment < stops.length - 2 && sightline > stopOffsets[segment + 1]) segment++;
-  const fraction = clamp((sightline - stopOffsets[segment]) / (stopOffsets[segment + 1] - stopOffsets[segment] || 1));
-  const progress = waypoint[segment] + fraction * (waypoint[segment + 1] - waypoint[segment]);
-  const point = route.getPointAtLength(routeLength * progress);
-  routeInk.style.strokeDashoffset = routeLength * (1 - progress);
-  traveller.setAttribute('cx', point.x);
-  traveller.setAttribute('cy', point.y);
-  if (!reduced.matches) {
-    map.style.backgroundPosition = 'center, ' + (85 - progress * 55) + '% center';
-    if (scrollY < cover.offsetHeight + 100) cover.style.setProperty('--drift', Math.min(19, scrollY * .055) + 'px');
-  }
-  const current = stopOffsets.filter(offset => sightline >= offset - 2).length - 1;
-  if (current !== activeStop) {
-    activeStop = current;
-    caption.textContent = stops[Math.max(0, current)].dataset.place;
-    pins.forEach((pin, i) => pin.classList.toggle('pinned', i <= current));
-  }
-  stops.forEach((stop, i) => stop.classList.toggle('future', sightline < stopOffsets[i] - innerHeight * .22));
-  const navIndex = sectionOffsets.filter(top => top <= scrollY + Math.min(180, innerHeight * .25)).length - 1;
-  navLinks.forEach((link, i) => {
-    if (i === navIndex) link.setAttribute('aria-current', 'location');
+  stops.forEach((stop, index) => stop.classList.toggle('future', y < geometry.stops[index] - innerHeight * .16));
+  const active = geometry.sections.filter(top => top <= scrollY + header.offsetHeight + 65).length - 1;
+  navLinks.forEach((link, index) => {
+    if (index === active) link.setAttribute('aria-current', 'location');
     else link.removeAttribute('aria-current');
   });
 }
 
 function schedule() {
-  if (!queued) {
-    queued = true;
-    requestAnimationFrame(draw);
-  }
+  if (queued) return;
+  queued = true;
+  requestAnimationFrame(draw);
 }
 
-addEventListener('scroll', schedule, { passive: true });
-new ResizeObserver(measure).observe(document.body);
-addEventListener('resize', measure);
-document.fonts.ready.then(measure);
+document.documentElement.classList.add('js');
 measure();
+mapObject.addEventListener('load', attachRoad);
+attachRoad();
+addEventListener('scroll', schedule, {passive:true});
+addEventListener('resize', measure);
+new ResizeObserver(measure).observe(document.body);
+document.fonts.ready.then(measure);
+pinnedFilm.addEventListener('change', measure);
 
-const pageObserver = new IntersectionObserver(entries => {
+const paperObserver = new IntersectionObserver(entries => {
   for (const entry of entries) {
-    if (entry.isIntersecting) {
-      entry.target.classList.add('unfolded');
-      pageObserver.unobserve(entry.target);
-    }
+    if (!entry.isIntersecting) continue;
+    entry.target.classList.add('unfolded');
+    paperObserver.unobserve(entry.target);
   }
-}, { threshold: .14 });
-document.querySelectorAll('.letter,.definition,.packing-page').forEach(page => pageObserver.observe(page));
+}, {threshold:.16});
+document.querySelectorAll('.letter,.gloss,.definition,.agenda-leaf,.packing-page').forEach(page => paperObserver.observe(page));
+
+const albumObserver = new IntersectionObserver(entries => {
+  if (!entries.some(entry => entry.isIntersecting)) return;
+  frames.forEach(frame => frame.querySelector('img').loading = 'eager');
+  albumObserver.disconnect();
+}, {rootMargin:'100% 0px'});
+albumObserver.observe(album);
 
 coverArt.addEventListener('pointermove', event => {
   if (reduced.matches || event.pointerType !== 'mouse') return;
@@ -118,61 +158,7 @@ for (const box of document.querySelectorAll('.inventory input')) {
   try {
     box.checked = localStorage.getItem(key) === 'yes';
     box.addEventListener('change', () => {
-      try { localStorage.setItem(key, box.checked ? 'yes' : 'no'); } catch { /* Storage may be disabled. */ }
+      try { localStorage.setItem(key, box.checked ? 'yes' : 'no'); } catch { /* Optional browser storage. */ }
     });
-  } catch { /* The checklist also works in memory. */ }
+  } catch { /* The checklist remains usable without persistence. */ }
 }
-
-const credits = document.querySelector('#credits');
-document.querySelector('#credits-open').addEventListener('click', () => credits.showModal());
-document.querySelector('#credits-close').addEventListener('click', () => credits.close());
-credits.addEventListener('click', event => {
-  if (event.target !== credits) return;
-  const rect = credits.getBoundingClientRect();
-  if (event.clientX < rect.left || event.clientX > rect.right || event.clientY < rect.top || event.clientY > rect.bottom) credits.close();
-});
-
-function updateFilmControls(position) {
-  frameIndex = Math.round(position * (frames.length - 1));
-  previousFrame.disabled = frameIndex === 0;
-  nextFrame.disabled = frameIndex === frames.length - 1;
-  frameCount.textContent = (frameIndex + 1) + ' / ' + frames.length;
-}
-
-function drawFilm() {
-  if (!filmPinned.matches) {
-    filmTrack.style.removeProperty('transform');
-    updateFilmControls(clamp(filmWindow.scrollLeft / Math.max(1, filmWindow.scrollWidth - filmWindow.clientWidth)));
-    return;
-  }
-  const t = clamp((scrollY - filmMetrics.start) / filmMetrics.range);
-  const scene = t * (frames.length - 1);
-  filmTrack.style.transform = 'translate3d(' + (-filmMetrics.travel * t) + 'px,0,0)';
-  frames.forEach((frame, index) => {
-    const distance = Math.max(-1, Math.min(1, index - scene));
-    frame.style.setProperty('--leaf-angle', distance * -4 + 'deg');
-    frame.style.setProperty('--paper-rotation', distance * 1.2 + 'deg');
-    frame.style.setProperty('--image-scale', 1 + Math.abs(distance) * .035);
-    frame.style.setProperty('--crop', Math.abs(distance) * 1.6 + '%');
-  });
-  updateFilmControls(t);
-}
-
-function goToFrame(index) {
-  const t = clamp(index / (frames.length - 1));
-  const behavior = reduced.matches ? 'instant' : 'smooth';
-  if (filmPinned.matches) window.scrollTo({top: filmMetrics.start + t * filmMetrics.range, behavior});
-  else filmWindow.scrollTo({left: t * (filmWindow.scrollWidth - filmWindow.clientWidth), behavior});
-}
-
-previousFrame.addEventListener('click', () => goToFrame(frameIndex - 1));
-nextFrame.addEventListener('click', () => goToFrame(frameIndex + 1));
-filmWindow.addEventListener('scroll', schedule, {passive:true});
-filmPinned.addEventListener('change', () => {filmWindow.scrollLeft = 0; measure();});
-
-const albumObserver = new IntersectionObserver(entries => {
-  if (!entries.some(entry => entry.isIntersecting)) return;
-  for (const frame of frames) frame.querySelector('img').loading = 'eager';
-  albumObserver.disconnect();
-}, {rootMargin:'100% 0px'});
-albumObserver.observe(filmChapter);
