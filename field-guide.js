@@ -14,9 +14,12 @@ const table = eboracum.querySelector('.card-table');
 const names = [...eboracum.querySelectorAll('.name-leaves span')];
 const nameNote = eboracum.querySelector('.name-note');
 const outingNote = eboracum.querySelector('.outing-note');
-const deals = [...eboracum.querySelectorAll('.deal')].map(element => ({
-  element, body: element.querySelector('.card-body'),
-  turn: element.querySelector('.card-turn'), shadow: element.querySelector('.card-shadow')
+const packs = [...table.querySelectorAll('.deck-group')].map(group => ({
+  group,
+  cards: [...group.querySelectorAll('.deal')].map(element => ({
+    element, body: element.querySelector('.card-body'), link: element.querySelector('.card-place a'),
+    turn: element.querySelector('.card-turn'), shadow: element.querySelector('.card-shadow')
+  }))
 }));
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
 const small = matchMedia('(max-width:680px)');
@@ -52,7 +55,7 @@ function measure() {
     readingStart: scrollY + eboracum.getBoundingClientRect().top - header.offsetHeight,
     readingRange: Math.max(1, eboracum.offsetHeight - readingRoom.offsetHeight),
     tableWidth: table.clientWidth,
-    cardHeight: deals[0].body.offsetHeight,
+    cardHeight: packs[0].cards[0].body.offsetHeight,
     // On a phone the letter is read in the space below the pinned atlas.
     sightline: small.matches ? (innerHeight + header.offsetHeight + atlas.offsetHeight) / 2 : innerHeight * .57
   };
@@ -97,23 +100,37 @@ function drawCards() {
   if (progress === lastDeal) return;
   lastDeal = progress;
 
-  const prefix = interval(progress, .018, .087);
-  const translation = interval(progress, .112, .179);
+  const prefix = interval(progress, .012, .05);
+  const translation = interval(progress, .066, .112);
   const weights = [1 - prefix, prefix * (1 - translation), translation];
   names.forEach((name, index) => {
     name.style.opacity = weights[index];
     name.style.transform = 'translateY(' + ((1 - weights[index]) * (index === 0 ? -7 : 7)) + 'px)';
   });
-  const intro = interval(progress, .18, .235);
+  const intro = interval(progress, .117, .15);
   nameNote.style.opacity = 1 - intro;
   outingNote.style.opacity = intro;
 
-  // First a small sideways slip breaks the card free. The wrist then lifts it,
-  // carries it across the table, turns it, and releases its far edge last.
-  const time = clamp((progress - .21) / .76) * deals.length;
+  // Clear the completed Nature reading, then slide the second pack onto
+  // the same table. Each phase has a brief resting position at either end.
+  const clear = interval(progress, .505, .575);
+  const enter = interval(progress, .565, .615);
+  packs[0].group.style.transform = 'translateX(' + (-105 * clear) + '%)';
+  packs[0].group.style.opacity = 1 - clear;
+  packs[1].group.style.transform = 'translateX(' + (42 * (1 - enter)) + '%)';
+  packs[1].group.style.opacity = enter;
+  drawPack(packs[0].cards, clamp((progress - .15) / .348), clear === 0);
+  drawPack(packs[1].cards, clamp((progress - .62) / .345), enter === 1);
+}
+
+function drawPack(cards, progress, packVisible) {
+  const time = progress * cards.length;
   const spread = geometry.tableWidth * (small.matches ? .46 : .413);
-  deals.forEach(({element, body, turn, shadow}, index) => {
+  cards.forEach(({element, body, turn, shadow, link}, index) => {
     const t = clamp((time - index) / .87);
+    // Only the exposed card on the reading pile can receive focus or a tap.
+    const readable = packVisible && t >= .83 && (index === cards.length - 1 || time < index + 1.52);
+    link.tabIndex = readable ? 0 : -1;
     const slip = interval(t, 0, .18);
     const sweep = interval(t, .10, .79);
     const flip = interval(t, .32, .83);
@@ -124,10 +141,10 @@ function drawCards() {
     // Let the next face-down card follow a few millimetres before it slips back.
     const friction = index > 0 ? Math.sin(Math.PI * interval(time - index + 1, 0, .23)) : 0;
     const x = spread * (.13 * slip + .87 * sweep) + edge * 4 * land + friction * 2;
-    const y = -(deals.length - index) * 2 * (1 - slip) - lift * geometry.cardHeight * .105 + edge * 4 * land + follow * 2;
+    const y = -(cards.length - index) * 2 * (1 - slip) - lift * geometry.cardHeight * .105 + edge * 4 * land + follow * 2;
     const roll = -5 * (1 - sweep) - 6 * slip * (1 - sweep) + edge * 3.1 * land + follow * 1.2;
     const scale = 1 + lift * .065 - (small.matches ? .24 * (1 - sweep) : 0);
-    element.style.zIndex = t > .20 ? deals.length + index + 1 : deals.length - index;
+    element.style.zIndex = t > .20 ? cards.length + index + 1 : cards.length - index;
     body.style.transform = 'translate3d(' + x + 'px,' + y + 'px,0) rotate(' + roll + 'deg) scale(' + scale + ')';
     turn.style.transform = 'rotateX(' + (-12 * lift + 3 * follow) + 'deg) rotateY(' + (-180 * flip) + 'deg)';
     element.style.setProperty('--sheen', Math.sin(Math.PI * flip) * .77);
@@ -196,10 +213,15 @@ readingMotion.addEventListener('change', () => {
       el.style.removeProperty('opacity');
       el.style.removeProperty('transform');
     });
-    for (const {element, body, turn} of deals) {
-      element.style.removeProperty('z-index');
-      body.style.removeProperty('transform');
-      turn.style.removeProperty('transform');
+    for (const {group, cards} of packs) {
+      group.style.removeProperty('transform');
+      group.style.removeProperty('opacity');
+      for (const {element, body, turn, link} of cards) {
+        link.removeAttribute('tabindex');
+        element.style.removeProperty('z-index');
+        body.style.removeProperty('transform');
+        turn.style.removeProperty('transform');
+      }
     }
   }
   measure();
