@@ -69,8 +69,8 @@ function tub(svg) {
   const speaker = rocking(left, 1, 29, -6, 3.2);
   head(speaker, 0, 0);
   line(speaker, 'M0 7 Q-2 16 1 29 M-1 12 L-9 20 L-18 19');
-  line(speaker, 'M0 12 L9 22 L17 15 m-1 -3 1 3 3 -1', 2.4,
-                'M0 12 L10 17 L14 5 m-1 -3 1 3 3 -1',
+  line(speaker, 'M0 12 L9 22 L17 15 m-1 -3 1 3 3 -1', 1.8,
+                'M0 12 L10 17 L14 1 m-1 -3 1 3 3 -1',
                 'M0 12 L11 18 L20 10 m-1 -3 1 3 3 -1');
   line(left, 'M-14 29 Q-3 32 8 29 M11 28 q5 1 8 -1', 3.2,
              'M-17 30 Q-3 34 9 30 M13 29 q6 1 10 -1');
@@ -153,7 +153,7 @@ function kitchen(svg) {
   line(prep, 'M-2 49 L-9 72 L-10 94 l-6 0 M-2 49 L7 72 L10 94 l7 0');
   const chop = rocking(prep, -2, 49, 2, 1.3);
   head(chop, 1, 0, 6.5); line(chop, 'M1 8 Q-3 25 -2 49 M1 16 L11 32 L21 37');
-  line(chop, 'M1 15 L13 21 L21 24 M21 24 l9 3 5 6 -13 -4 Z', 1.3,
+  line(chop, 'M1 15 L13 19 L21 19 M21 19 l9 3 5 6 -13 -4 Z', 1.1,
              'M1 15 L12 29 L21 34 M21 34 l9 1 5 4 -13 -1 Z');
   line(prep, 'M15 40 l20 1 M25 38 l2 -1 m3 1 2 -1');
 }
@@ -171,7 +171,11 @@ function prepare(print) {
       fill:'none', stroke:'#000', 'stroke-width':2.15,
       'stroke-linecap':'round', 'stroke-linejoin':'round'
     });
+    // Register the animation elements on the mounted SVG's own clock.
+    svg.style.visibility = 'hidden';
+    print.querySelector('.photo-window').append(svg);
     scenes[print.dataset.scene](ink);
+    svg.pauseAnimations();
     prepared.set(print, svg);
   }
   return prepared.get(print);
@@ -179,7 +183,9 @@ function prepare(print) {
 
 function dismiss() {
   if (!activePrint) return;
-  activePrint.querySelector('svg').remove();
+  const svg = prepared.get(activePrint);
+  svg.pauseAnimations();
+  svg.style.visibility = 'hidden';
   activePrint.querySelector('.scene-switch').setAttribute('aria-pressed', 'false');
   activePrint = null;
 }
@@ -188,8 +194,12 @@ function reveal(print) {
   if (print === activePrint) return;
   dismiss();
   const svg = prepare(print);
-  print.querySelector('.photo-window').append(svg);
-  svg.setCurrentTime(0);
+  // Open mid-gesture, past the slow ease into the first pose.
+  if (!reducedMotion.matches) {
+    svg.setCurrentTime(print.dataset.scene === 'sauna' ? .65 : .20);
+    svg.unpauseAnimations();
+  }
+  svg.style.visibility = 'visible';
   print.querySelector('.scene-switch').setAttribute('aria-pressed', 'true');
   activePrint = print;
 }
@@ -235,7 +245,9 @@ document.addEventListener('pointerdown', event => {
 document.addEventListener('keydown', event => { if (event.key === 'Escape') dismiss(); });
 document.addEventListener('visibilitychange', () => { if (document.hidden) dismiss(); });
 reducedMotion.addEventListener('change', () => {
-  prepared = new WeakMap();
   const print = activePrint;
-  if (print) { dismiss(); reveal(print); }
+  dismiss();
+  for (const svg of document.querySelectorAll('.photo-window svg')) svg.remove();
+  prepared = new WeakMap();
+  if (print) reveal(print);
 });
