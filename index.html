@@ -16,6 +16,7 @@
 
 <a class="skip" href="#invitation">Skip to the letter</a>
 <main>
+<div class="opening">
 <section class="cover" id="cover" aria-labelledby="cover-title">
   <div class="cover-shot">
     <img class="cover-landscape" src="assets/pastoral.webp" width="2100" height="1357" fetchpriority="high" alt="An afternoon sky over wooded hills, a quiet bend in the water, and cattle at its edge.">
@@ -27,14 +28,9 @@
     <p class="cover-route">Cambridge <i>to</i> Saugerties</p>
   </div>
 </section>
-<header role="banner">
-<div class="masthead">
-<a class="brand" href="#cover" aria-label="Cabin Trip cover"><img src="assets/pines.svg" alt=""><span>Cabin Trip</span></a>
-<span class="est">Since 2021</span>
-<nav aria-label="Field guide"><a href="#invitation" aria-label="Epistula, the invitation">Epistula</a><a href="#route" aria-label="Via, our road">Via</a><a href="#amenities" aria-label="Domus, the house">Domus</a><a href="#agenda">Agenda</a><a href="#packing" aria-label="Sarcinae, the packing list">Sarcinae</a></nav>
-</div>
-</header>
-<section class="invitation" id="invitation">
+
+<div class="letter-track" id="invitation">
+<section class="invitation" aria-label="The invitation">
 <div class="letter page">
 <p class="eyebrow">Epistula · Draft</p>
 <h2>Dear friends,</h2>
@@ -44,9 +40,18 @@
 </div>
 <aside class="gloss kairos"><h3 lang="grc">καιρός</h3><span class="word-kind">kairós · Ancient Greek · roughly kye-ROSS</span><p>The opportune moment for doing a particular thing.</p></aside>
 </section>
+</div>
+</div>
+<header role="banner">
+<div class="masthead">
+<a class="brand" href="#cover" aria-label="Cabin Trip cover"><img src="assets/pines.svg" alt=""><span>Cabin Trip</span></a>
+<span class="est">Since 2021</span>
+<nav aria-label="Field guide"><a href="#invitation" aria-label="Epistula, the invitation">Epistula</a><a href="#route" aria-label="Via, our road">Via</a><a href="#amenities" aria-label="Domus, the house">Domus</a><a href="#agenda">Agenda</a><a href="#packing" aria-label="Sarcinae, the packing list">Sarcinae</a></nav>
+</div>
+</header>
 <section id="route" class="journey" aria-label="Via, the road from Cambridge to Glenerie Boulevard">
 <div class="atlas">
-<div class="atlas-head"><b lang="la">Via</b><span>Massachusetts &amp; New York</span></div>
+<div class="atlas-head"><b lang="la">Via</b><span>Massachusetts &amp; New York</span><a class="directions" href="https://www.google.com/maps/dir/?api=1&amp;origin=Harvard+Square%2C+Cambridge%2C+MA&amp;waypoints=Boulevard+Diner%2C+155+Shrewsbury+St%2C+Worcester%2C+MA+01604&amp;destination=394+Glenerie+Boulevard%2C+Saugerties%2C+NY+12477&amp;travelmode=driving">Google Maps directions</a></div>
 <div class="map-surface"><object id="road-map" data="assets/via.svg" type="image/svg+xml" tabindex="-1" aria-label="Road map from Harvard Square through Worcester and the Berkshires to 394 Glenerie Boulevard, Saugerties">Cambridge — Worcester — the Berkshires — Saugerties</object></div>
 <div class="apron"><figure class="map-print" data-pin="0"><i class="pushpin" aria-hidden="true"></i><img src="assets/cambridge.jpg" alt="Snow under the streetlights in Harvard Square" loading="lazy"><figcaption><b>Cambridge</b><span>Harvard Square</span><small>Massachusetts</small></figcaption></figure>
 <figure class="map-print" data-pin="1"><i class="pushpin" aria-hidden="true"></i><img src="assets/diner.jpg" alt="Boulevard Diner lit by neon after dark" loading="lazy"><figcaption><b>Boulevard Diner</b><span>155 Shrewsbury Street</span><small>Worcester, MA 01604</small></figcaption></figure>
@@ -64,16 +69,16 @@
 <section class="house-wall" id="amenities" aria-labelledby="album-title">
   <div class="wall-heading"><h2 id="album-title" lang="la">Domus.</h2><span class="house-address">394 Glenerie Boulevard<br>Saugerties, NY 12477</span></div>
   <div class="cork-frame"><div class="cork-board">
-    <figure class="wall-print" data-scene="fireplace"><i class="wall-pin" aria-hidden="true"></i><span class="photo-window"><img loading="lazy" decoding="async" width="1200" height="800" src="https://a0.muscache.com/im/pictures/hosting/Hosting-1798082943100451067/original/6020521a-62f6-4c58-91ce-63b5b454cf72.jpeg?im_w=1440" alt="A small fire burning in the house’s stone fireplace, with an armchair drawn up beside it."></span><figcaption>The fireplace</figcaption><button hidden type="button" class="scene-switch" aria-label="Two friends warm their hands and tend the fireplace" aria-pressed="false"></button></figure>
-    <figure class="wall-print" data-scene="tub" id="amenity-1"><i class="wall-pin" aria-hidden="true"></i><span class="photo-window"><img loading="lazy" decoding="async" src="https://a0.muscache.com/im/pictures/hosting/Hosting-1798082943100451067/original/97877cfa-e19b-447f-88f6-db38be58b36e.jpeg?im_w=1200" alt="The outdoor hot tub beside the cabin deck and water" width="1200" height="800">
+    <figure class="wall-print" data-scene="fireplace"><i class="wall-pin" aria-hidden="true"></i><span class="photo-window"><img loading="lazy" decoding="async" width="560" height="700" src="assets/domus-fireplace.webp" alt="A small fire burning in the house’s stone fireplace, with an armchair drawn up beside it."></span><figcaption>The fireplace</figcaption><button hidden type="button" class="scene-switch" aria-label="Flames flicker and sparks rise from the fireplace" aria-pressed="false"></button></figure>
+    <figure class="wall-print" data-scene="tub" id="amenity-1"><i class="wall-pin" aria-hidden="true"></i><span class="photo-window"><img loading="lazy" decoding="async" src="assets/domus-tub.webp" alt="The outdoor hot tub beside the cabin deck and water" width="560" height="700">
 </span><figcaption>The hot tub</figcaption><button hidden type="button" class="scene-switch" aria-label="Two bathers chat in the hot tub" aria-pressed="false"></button></figure>
-    <figure class="wall-print" data-scene="sauna" id="amenity-2"><i class="wall-pin" aria-hidden="true"></i><span class="photo-window"><img loading="lazy" decoding="async" src="https://a0.muscache.com/im/pictures/hosting/Hosting-1798082943100451067/original/6c033f50-3383-4207-8889-f45ee8bc83e3.jpeg?im_w=1200" alt="Wood-lined sauna with benches and a stone heater" width="1200" height="800">
+    <figure class="wall-print" data-scene="sauna" id="amenity-2"><i class="wall-pin" aria-hidden="true"></i><span class="photo-window"><img loading="lazy" decoding="async" src="assets/domus-sauna.webp" alt="Wood-lined sauna with benches and a stone heater" width="560" height="700">
 </span><figcaption>The sauna</figcaption><button hidden type="button" class="scene-switch" aria-label="Two sauna guests cool off and ladle water onto the stones" aria-pressed="false"></button></figure>
-    <figure class="wall-print" data-scene="firepit" id="amenity-3"><i class="wall-pin" aria-hidden="true"></i><span class="photo-window"><img loading="lazy" decoding="async" src="https://a0.muscache.com/im/pictures/hosting/Hosting-1798082943100451067/original/cb3c1b45-25fb-4e6e-b654-f470806d94e8.jpeg?im_w=1200" alt="Adirondack chairs around the fire pit facing the water" width="1200" height="800">
+    <figure class="wall-print" data-scene="firepit" id="amenity-3"><i class="wall-pin" aria-hidden="true"></i><span class="photo-window"><img loading="lazy" decoding="async" src="assets/domus-firepit.webp" alt="Adirondack chairs around the fire pit facing the water" width="560" height="700">
 </span><figcaption>The fire pit</figcaption><button hidden type="button" class="scene-switch" aria-label="One friend rests in a chair while another dances by the fire pit" aria-pressed="false"></button></figure>
-    <figure class="wall-print" data-scene="pingpong" id="amenity-4"><i class="wall-pin" aria-hidden="true"></i><span class="photo-window"><img loading="lazy" decoding="async" src="https://a0.muscache.com/im/pictures/hosting/Hosting-1798082943100451067/original/fc13b777-64ab-41e4-a24b-a5dd00e05808.jpeg?im_w=1200" alt="A ping-pong table in the wood-paneled game room" width="1200" height="800">
+    <figure class="wall-print" data-scene="pingpong" id="amenity-4"><i class="wall-pin" aria-hidden="true"></i><span class="photo-window"><img loading="lazy" decoding="async" src="assets/domus-pingpong.webp" alt="A ping-pong table in the wood-paneled game room" width="560" height="700">
 </span><figcaption>The Spielzimmer</figcaption><button hidden type="button" class="scene-switch" aria-label="Two friends play a rally in the Spielzimmer" aria-pressed="false"></button></figure>
-    <figure class="wall-print" data-scene="kitchen" id="amenity-5"><i class="wall-pin" aria-hidden="true"></i><span class="photo-window"><img loading="lazy" decoding="async" src="https://a0.muscache.com/im/pictures/hosting/Hosting-1798082943100451067/original/9c1e6d2f-edca-4396-9821-bc5d1d353cae.jpeg?im_w=1200" alt="The cabin kitchen with green cabinets and a long wooden counter" width="1200" height="800">
+    <figure class="wall-print" data-scene="kitchen" id="amenity-5"><i class="wall-pin" aria-hidden="true"></i><span class="photo-window"><img loading="lazy" decoding="async" src="assets/domus-kitchen.webp" alt="The cabin kitchen with green cabinets and a long wooden counter" width="560" height="700">
 </span><figcaption>The kitchen</figcaption><button hidden type="button" class="scene-switch" aria-label="Two cooks stir a pan and chop vegetables in the kitchen" aria-pressed="false"></button></figure>
   </div></div>
   <p class="wall-source"><a href="https://www.airbnb.com/rooms/1798082943100451067">Listing photographs</a></p>

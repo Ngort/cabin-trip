@@ -42,22 +42,25 @@ function rocking(parent, pivotX, pivotY, degrees, duration) {
 }
 
 function fireplace(svg) {
-  // The chair seat and the raised stone hearth are at different heights.
-  const chair = group(svg, 28, 149);
-  line(chair, 'M0 49 Q10 52 19 51 L25 79 l7 1 M0 49 Q6 60 12 62 L12 83 l7 1');
-  const reader = rocking(chair, 0, 49, 4, 3.6);
-  head(reader, -4, 10);
-  line(reader, 'M-3 17 Q-8 32 0 49');
-  line(reader, 'M-4 23 L6 35 L23 25 m-2 -3 l3 3 3 -2 M-4 25 L1 43 L19 37', 3.6,
-               'M-4 23 L9 32 L27 22 m-2 -3 l3 3 3 -2 M-4 25 L4 39 L23 32');
-
-  const tender = group(svg, 100, 130);
-  line(tender, 'M2 34 Q-10 28 -18 36 L-21 57 l-7 1 M2 34 L12 48 L20 49 l4 4');
-  const reach = rocking(tender, 2, 34, -8, 3);
-  head(reach, -11, 0);
-  line(reach, 'M-9 7 Q-2 15 2 34 M-5 12 L5 22 L-2 30');
-  line(reach, 'M-6 12 L-18 22 L-32 18 M-32 18 L-55 4 l-2 3', 3,
-              'M-6 12 L-21 18 L-36 12 M-36 12 L-60 1 l-2 3');
+  // The logs run diagonally behind the screen. Keep the base of each flame
+  // on its log while the tips stretch, fold over and separate.
+  const fire = node(svg, 'g', {'stroke-width':1.65});
+  line(fire, 'M47 116 C51 109 46 105 50 95 C48 104 60 107 55 114', .96,
+             'M47 116 C56 110 49 101 55 90 C51 102 60 107 55 114',
+             'M47 116 C44 111 51 107 48 102 C56 105 58 110 55 114');
+  line(fire, 'M55 113 C64 102 53 97 57 82 C58 95 69 101 62 112', 1.31,
+             'M55 113 C61 105 64 102 62 95 C70 101 67 107 62 112',
+             'M55 113 C57 104 52 97 53 91 C53 100 67 103 62 112');
+  line(fire, 'M64 112 C70 107 66 102 69 96 C70 103 76 106 71 111', .79,
+             'M64 112 C66 106 71 102 74 100 C72 106 77 106 71 111',
+             'M64 112 C68 109 65 105 66 101 C68 106 74 106 71 111');
+  line(fire, 'M33 119 Q39 113 36 106 Q42 112 39 117', 1.1,
+             'M33 119 Q35 115 38 112 Q43 114 39 117');
+  // A rising ember briefly draws its own trail, then burns out.
+  const ember = line(fire, 'M60 96 q1 -1 1 -3', 1.55,
+                          'M61 87 q2 -2 2 -4', 'M58 76 q0 -1 1 -2');
+  ember.setAttribute('opacity', '0');
+  cycle(ember, 'opacity', 1.55, [0, 1, 0]);
 }
 
 function tub(svg) {
@@ -89,7 +92,9 @@ function sauna(svg) {
   // Dab a folded towel against the forehead.
   line(bather, 'M-1 12 L10 22 L8 6 M5 4 l6 2 -2 6 -6 -2 Z', 3,
                'M-1 12 L12 12 L3 -2 M0 -4 l6 2 -2 6 -6 -2 Z');
-  const attendant = group(svg, 138, 118);
+  // The foreground floor is below the photograph. The near figure extends
+  // through that edge while the ladle still reaches the photographed stones.
+  const attendant = node(svg, 'g', {transform:'translate(171 117) scale(1.74)', 'stroke-width':1.65});
   line(attendant, 'M-1 43 L-9 66 L-12 87 l-6 0 M-1 43 L9 64 L12 86 l6 0');
   const leaning = rocking(attendant, -1, 43, -6, 3.4);
   head(leaning, -6, 0); line(leaning, 'M-5 7 Q-2 20 -1 43 M-4 14 L7 25 L1 35');
@@ -155,6 +160,22 @@ function kitchen(svg) {
 
 const scenes = {fireplace, tub, sauna, firepit, pingpong, kitchen};
 let activePrint = null;
+let prepared = new WeakMap();
+
+function prepare(print) {
+  if (!prepared.has(print)) {
+    const svg = document.createElementNS(ns, 'svg');
+    svg.setAttribute('viewBox', '0 0 200 250');
+    svg.setAttribute('aria-hidden', 'true');
+    const ink = node(svg, 'g', {
+      fill:'none', stroke:'#000', 'stroke-width':2.15,
+      'stroke-linecap':'round', 'stroke-linejoin':'round'
+    });
+    scenes[print.dataset.scene](ink);
+    prepared.set(print, svg);
+  }
+  return prepared.get(print);
+}
 
 function dismiss() {
   if (!activePrint) return;
@@ -166,14 +187,22 @@ function dismiss() {
 function reveal(print) {
   if (print === activePrint) return;
   dismiss();
-  const svg = node(print.querySelector('.photo-window'), 'svg', {
-    viewBox:'0 0 200 250', 'aria-hidden':'true', fill:'none', stroke:'#000',
-    'stroke-width':2.15, 'stroke-linecap':'round', 'stroke-linejoin':'round'
-  });
-  scenes[print.dataset.scene](svg);
+  const svg = prepare(print);
+  print.querySelector('.photo-window').append(svg);
+  svg.setCurrentTime(0);
   print.querySelector('.scene-switch').setAttribute('aria-pressed', 'true');
   activePrint = print;
 }
+
+// Assemble each small vector drawing as its postcard approaches the viewport.
+const warmPrints = new IntersectionObserver(entries => {
+  for (const entry of entries) {
+    if (entry.isIntersecting) {
+      prepare(entry.target);
+      warmPrints.unobserve(entry.target);
+    }
+  }
+}, {rootMargin:'700px 0px'});
 
 const visibility = new IntersectionObserver(entries => {
   for (const entry of entries) if (!entry.isIntersecting && entry.target === activePrint) dismiss();
@@ -183,6 +212,7 @@ for (const print of document.querySelectorAll('.wall-print[data-scene]')) {
   const button = print.querySelector('.scene-switch');
   button.hidden = false;
   visibility.observe(print);
+  warmPrints.observe(print);
   button.addEventListener('pointerenter', event => {
     if (event.pointerType !== 'touch') reveal(print);
   });
@@ -205,6 +235,7 @@ document.addEventListener('pointerdown', event => {
 document.addEventListener('keydown', event => { if (event.key === 'Escape') dismiss(); });
 document.addEventListener('visibilitychange', () => { if (document.hidden) dismiss(); });
 reducedMotion.addEventListener('change', () => {
+  prepared = new WeakMap();
   const print = activePrint;
   if (print) { dismiss(); reveal(print); }
 });

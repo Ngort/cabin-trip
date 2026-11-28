@@ -4,7 +4,7 @@ const prints = [...document.querySelectorAll('.map-print')];
 const themeMeta = document.querySelector('meta[name=theme-color]');
 const header = document.querySelector('header');
 const cover = document.querySelector('.cover');
-const coverShot = cover.querySelector('.cover-shot');
+const letterTrack = document.querySelector('.letter-track');
 const atlas = document.querySelector('.atlas');
 const mapObject = document.querySelector('#road-map');
 const navLinks = [...document.querySelectorAll('nav a')];
@@ -52,8 +52,9 @@ function attachRoad() {
 
 function measure() {
   geometry = {
-    coverHeight: cover.offsetHeight,
-    shotHeight: coverShot.offsetHeight,
+    sheetRest: scrollY + letterTrack.getBoundingClientRect().top - header.offsetHeight,
+    paintingHeight: cover.offsetHeight,
+    sheetHold: letterTrack.offsetHeight - letterTrack.firstElementChild.offsetHeight,
     stops: stops.map(stop => scrollY + stop.getBoundingClientRect().top + stop.offsetHeight * .25),
     sections: sections.map(section => scrollY + section.getBoundingClientRect().top),
     houseStart: scrollY + house.getBoundingClientRect().top - header.offsetHeight,
@@ -174,20 +175,22 @@ function drawCards() {
 }
 
 function drawCover() {
-  const end = geometry.coverHeight - geometry.shotHeight;
-  const past = scrollY >= geometry.coverHeight - header.offsetHeight - 1;
-  if (header.classList.contains('past-cover') !== past) header.classList.toggle('past-cover', past);
-  if (header.inert !== !past) header.inert = !past;
-  if (past || reduced.matches) return;
-  const progress = clamp(scrollY / Math.max(1, end));
-  const exit = clamp((scrollY - end) / geometry.shotHeight);
-  const paper = interval(exit, 0, .87);
-  cover.style.setProperty('--zoom', 1 + .14 * interval(progress, 0, 1));
-  cover.style.setProperty('--title-alpha', 1 - interval(progress, .17, .48));
-  cover.style.setProperty('--title-rise', -34 * interval(progress, .08, .52) + 'px');
-  cover.style.setProperty('--route-alpha', interval(progress, .42, .74) * (1 - paper));
-  cover.style.setProperty('--route-rise', 20 * (1 - interval(progress, .42, .79)) + 'px');
-  cover.style.setProperty('--paper-alpha', .3 * progress + .7 * paper);
+  const rest = geometry.sheetRest;
+  const settled = scrollY >= rest - 1;
+  header.classList.toggle('past-cover', settled);
+  if (header.inert === settled) header.inert = !settled;
+  if (reduced.matches) return;
+
+  const progress = clamp(scrollY / Math.max(1, rest));
+  const sheet = interval(progress, .30, 1);
+  const release = clamp((scrollY - rest - geometry.sheetHold) / geometry.paintingHeight);
+  cover.style.setProperty('--zoom', 1 + .12 * interval(progress, 0, .8));
+  cover.style.setProperty('--title-alpha', 1 - interval(progress, .10, .34));
+  cover.style.setProperty('--title-rise', -30 * interval(progress, .08, .34) + 'px');
+  cover.style.setProperty('--route-alpha', interval(progress, .22, .44) * (1 - interval(progress, .55, .88)));
+  cover.style.setProperty('--route-rise', 16 * (1 - interval(progress, .22, .48)) + 'px');
+  cover.style.setProperty('--paper-alpha', .17 * sheet + .83 * interval(release, 0, 1));
+  letterTrack.style.setProperty('--sheet-angle', (-2.4 + 1.8 * sheet) + 'deg');
 }
 
 function draw() {
@@ -260,7 +263,7 @@ const paperObserver = new IntersectionObserver(entries => {
     paperObserver.unobserve(entry.target);
   }
 }, {threshold:.16});
-document.querySelectorAll('.letter,.gloss,.definition,.agenda-leaf,.packing-page').forEach(page => paperObserver.observe(page));
+document.querySelectorAll('.gloss,.definition,.agenda-leaf,.packing-page').forEach(page => paperObserver.observe(page));
 
 const pinsObserver = new IntersectionObserver(entries => {
   for (const entry of entries) {
