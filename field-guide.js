@@ -1,8 +1,7 @@
 const stops = [...document.querySelectorAll('.stop')];
 const prints = [...document.querySelectorAll('.map-print')];
-const cover = document.querySelector('.cover');
-const coverStage = document.querySelector('.cover-stage');
-const coverArt = document.querySelector('.cover-art');
+
+const themeMeta = document.querySelector('meta[name=theme-color]');
 const header = document.querySelector('header');
 const atlas = document.querySelector('.atlas');
 const mapObject = document.querySelector('#road-map');
@@ -45,10 +44,11 @@ function measure() {
     filmStart: scrollY + album.getBoundingClientRect().top - header.offsetHeight,
     filmRange: Math.max(1, album.offsetHeight - filmStage.offsetHeight),
     filmTravel: frames.at(-1).offsetLeft - frames[0].offsetLeft,
-    coverRun: Math.max(1, coverStage.offsetHeight - cover.offsetHeight),
+
     // On a phone the letter is read in the space below the pinned atlas.
     sightline: small.matches ? (innerHeight + header.offsetHeight + atlas.offsetHeight) / 2 : innerHeight * .57
   };
+  geometry.light = [geometry.sightline, ...geometry.stops, geometry.filmStart + geometry.sightline];
   lastFilm = -1;
   schedule();
 }
@@ -99,7 +99,7 @@ function drawFilm() {
 function draw() {
   queued = false;
   const y = scrollY + geometry.sightline;
-  if (!reduced.matches) cover.style.setProperty('--open', clamp(scrollY / geometry.coverRun));
+  shadePage(y);
   traceRoad(y);
   drawFilm();
   stops.forEach((stop, index) => stop.classList.toggle('future', y < geometry.stops[index] - innerHeight * .16));
@@ -114,6 +114,31 @@ function schedule() {
   if (queued) return;
   queued = true;
   requestAnimationFrame(draw);
+}
+
+// These colors are anchored to places in the letter, so the light follows the drive
+// even when a definition wraps or the device changes orientation.
+const lightColors = [
+  [246, 245, 236], // daylight on linen
+  [217, 215, 193], // Cambridge
+  [191, 165, 144], // supper
+  [115, 111, 116], // the hills at dusk
+  [52, 55, 54],    // arriving after dark
+  [45, 36, 31]     // the hearth
+];
+let lastLight = '';
+function shadePage(sightline) {
+  const anchors = geometry.light;
+  let index = 0;
+  while (index < anchors.length - 2 && sightline > anchors[index + 1]) index++;
+  const fraction = clamp((sightline - anchors[index]) / Math.max(1, anchors[index + 1] - anchors[index]));
+  const rgb = lightColors[index].map((a, channel) => Math.round(a + fraction * (lightColors[index + 1][channel] - a)));
+  const color = 'rgb(' + rgb.join(',') + ')';
+  if (color === lastLight) return;
+  lastLight = color;
+  document.documentElement.style.setProperty('--ambient', color);
+  document.documentElement.classList.toggle('lamplit', rgb[1] < 119);
+  themeMeta.content = color;
 }
 
 document.documentElement.classList.add('js');
@@ -142,17 +167,6 @@ const albumObserver = new IntersectionObserver(entries => {
 }, {rootMargin:'100% 0px'});
 albumObserver.observe(album);
 
-coverArt.addEventListener('pointermove', event => {
-  if (reduced.matches || event.pointerType !== 'mouse') return;
-  const bounds = coverArt.getBoundingClientRect();
-  coverArt.style.setProperty('--tilt-x', ((event.clientX - bounds.left) / bounds.width - .5) * 7 + 'deg');
-  coverArt.style.setProperty('--tilt-y', (.5 - (event.clientY - bounds.top) / bounds.height) * 5 + 'deg');
-});
-coverArt.addEventListener('pointerleave', () => {
-  coverArt.style.setProperty('--tilt-x', '0deg');
-  coverArt.style.setProperty('--tilt-y', '0deg');
-});
-
 for (const box of document.querySelectorAll('.inventory input')) {
   const key = 'cabin-trip-2026:packed:' + box.nextElementSibling.textContent;
   try {
@@ -162,3 +176,29 @@ for (const box of document.querySelectorAll('.inventory input')) {
     });
   } catch { /* The checklist remains usable without persistence. */ }
 }
+
+// Individual letters retain their layout space while ink appears. Screen readers
+// receive the complete note once, and reduced-motion readers see it immediately.
+const typeObserver = new IntersectionObserver(entries => {
+  for (const entry of entries) {
+    if (!entry.isIntersecting) continue;
+    const note = entry.target;
+    typeObserver.unobserve(note);
+    if (reduced.matches) continue;
+    const content = note.textContent;
+    const reading = document.createElement('span');
+    reading.className = 'sr-only';
+    reading.textContent = content;
+    const ink = document.createElement('span');
+    ink.setAttribute('aria-hidden', 'true');
+    for (const [index, character] of Array.from(content).entries()) {
+      const letter = document.createElement('span');
+      letter.className = 'type-strike';
+      letter.style.animationDelay = (index * 29) + 'ms';
+      letter.textContent = character;
+      ink.append(letter);
+    }
+    note.replaceChildren(reading, ink);
+  }
+}, {threshold:.6});
+document.querySelectorAll('[data-type]').forEach(note => typeObserver.observe(note));
