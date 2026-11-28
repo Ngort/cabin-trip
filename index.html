@@ -10,6 +10,7 @@
 <link rel="preload" href="assets/fonts/book.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="style.css">
 <script src="field-guide.js" defer></script>
+<script type="module" src="cabin-scenes.js"></script>
 </head>
 <body>
 
@@ -62,17 +63,17 @@
 <section class="house-wall" id="amenities" aria-labelledby="album-title">
   <div class="wall-heading"><h2 id="album-title" lang="la">Domus.</h2><span class="house-address">394 Glenerie Boulevard<br>Saugerties, NY 12477</span></div>
   <div class="cork-frame"><div class="cork-board">
-    <figure class="wall-print"><i class="wall-pin" aria-hidden="true"></i><img loading="lazy" decoding="async" width="1200" height="800" src="https://a0.muscache.com/im/pictures/hosting/Hosting-1798082943100451067/original/6020521a-62f6-4c58-91ce-63b5b454cf72.jpeg?im_w=1440" alt="A small fire burning in the house’s stone fireplace, with an armchair drawn up beside it."><figcaption>The fireplace</figcaption></figure>
-    <figure class="wall-print" id="amenity-1"><i class="wall-pin" aria-hidden="true"></i><img loading="lazy" decoding="async" src="https://a0.muscache.com/im/pictures/hosting/Hosting-1798082943100451067/original/97877cfa-e19b-447f-88f6-db38be58b36e.jpeg?im_w=1200" alt="The outdoor hot tub beside the cabin deck and water" width="1200" height="800">
-<figcaption>The hot tub</figcaption></figure>
-    <figure class="wall-print" id="amenity-2"><i class="wall-pin" aria-hidden="true"></i><img loading="lazy" decoding="async" src="https://a0.muscache.com/im/pictures/hosting/Hosting-1798082943100451067/original/6c033f50-3383-4207-8889-f45ee8bc83e3.jpeg?im_w=1200" alt="Wood-lined sauna with benches and a stone heater" width="1200" height="800">
-<figcaption>The sauna</figcaption></figure>
-    <figure class="wall-print" id="amenity-3"><i class="wall-pin" aria-hidden="true"></i><img loading="lazy" decoding="async" src="https://a0.muscache.com/im/pictures/hosting/Hosting-1798082943100451067/original/cb3c1b45-25fb-4e6e-b654-f470806d94e8.jpeg?im_w=1200" alt="Adirondack chairs around the fire pit facing the water" width="1200" height="800">
-<figcaption>The fire pit</figcaption></figure>
-    <figure class="wall-print" id="amenity-4"><i class="wall-pin" aria-hidden="true"></i><img loading="lazy" decoding="async" src="https://a0.muscache.com/im/pictures/hosting/Hosting-1798082943100451067/original/fc13b777-64ab-41e4-a24b-a5dd00e05808.jpeg?im_w=1200" alt="A ping-pong table in the wood-paneled game room" width="1200" height="800">
-<figcaption>The Spielzimmer</figcaption></figure>
-    <figure class="wall-print" id="amenity-5"><i class="wall-pin" aria-hidden="true"></i><img loading="lazy" decoding="async" src="https://a0.muscache.com/im/pictures/hosting/Hosting-1798082943100451067/original/9c1e6d2f-edca-4396-9821-bc5d1d353cae.jpeg?im_w=1200" alt="The cabin kitchen with green cabinets and a long wooden counter" width="1200" height="800">
-<figcaption>The kitchen</figcaption></figure>
+    <figure class="wall-print" data-scene="fireplace"><i class="wall-pin" aria-hidden="true"></i><span class="photo-window"><img loading="lazy" decoding="async" width="1200" height="800" src="https://a0.muscache.com/im/pictures/hosting/Hosting-1798082943100451067/original/6020521a-62f6-4c58-91ce-63b5b454cf72.jpeg?im_w=1440" alt="A small fire burning in the house’s stone fireplace, with an armchair drawn up beside it."></span><figcaption>The fireplace</figcaption><button hidden type="button" class="scene-switch" aria-label="Two friends warm their hands and tend the fireplace" aria-pressed="false"></button></figure>
+    <figure class="wall-print" data-scene="tub" id="amenity-1"><i class="wall-pin" aria-hidden="true"></i><span class="photo-window"><img loading="lazy" decoding="async" src="https://a0.muscache.com/im/pictures/hosting/Hosting-1798082943100451067/original/97877cfa-e19b-447f-88f6-db38be58b36e.jpeg?im_w=1200" alt="The outdoor hot tub beside the cabin deck and water" width="1200" height="800">
+</span><figcaption>The hot tub</figcaption><button hidden type="button" class="scene-switch" aria-label="Two bathers chat in the hot tub" aria-pressed="false"></button></figure>
+    <figure class="wall-print" data-scene="sauna" id="amenity-2"><i class="wall-pin" aria-hidden="true"></i><span class="photo-window"><img loading="lazy" decoding="async" src="https://a0.muscache.com/im/pictures/hosting/Hosting-1798082943100451067/original/6c033f50-3383-4207-8889-f45ee8bc83e3.jpeg?im_w=1200" alt="Wood-lined sauna with benches and a stone heater" width="1200" height="800">
+</span><figcaption>The sauna</figcaption><button hidden type="button" class="scene-switch" aria-label="Two sauna guests cool off and ladle water onto the stones" aria-pressed="false"></button></figure>
+    <figure class="wall-print" data-scene="firepit" id="amenity-3"><i class="wall-pin" aria-hidden="true"></i><span class="photo-window"><img loading="lazy" decoding="async" src="https://a0.muscache.com/im/pictures/hosting/Hosting-1798082943100451067/original/cb3c1b45-25fb-4e6e-b654-f470806d94e8.jpeg?im_w=1200" alt="Adirondack chairs around the fire pit facing the water" width="1200" height="800">
+</span><figcaption>The fire pit</figcaption><button hidden type="button" class="scene-switch" aria-label="One friend rests in a chair while another dances by the fire pit" aria-pressed="false"></button></figure>
+    <figure class="wall-print" data-scene="pingpong" id="amenity-4"><i class="wall-pin" aria-hidden="true"></i><span class="photo-window"><img loading="lazy" decoding="async" src="https://a0.muscache.com/im/pictures/hosting/Hosting-1798082943100451067/original/fc13b777-64ab-41e4-a24b-a5dd00e05808.jpeg?im_w=1200" alt="A ping-pong table in the wood-paneled game room" width="1200" height="800">
+</span><figcaption>The Spielzimmer</figcaption><button hidden type="button" class="scene-switch" aria-label="Two friends play a rally in the Spielzimmer" aria-pressed="false"></button></figure>
+    <figure class="wall-print" data-scene="kitchen" id="amenity-5"><i class="wall-pin" aria-hidden="true"></i><span class="photo-window"><img loading="lazy" decoding="async" src="https://a0.muscache.com/im/pictures/hosting/Hosting-1798082943100451067/original/9c1e6d2f-edca-4396-9821-bc5d1d353cae.jpeg?im_w=1200" alt="The cabin kitchen with green cabinets and a long wooden counter" width="1200" height="800">
+</span><figcaption>The kitchen</figcaption><button hidden type="button" class="scene-switch" aria-label="Two cooks stir a pan and chop vegetables in the kitchen" aria-pressed="false"></button></figure>
   </div></div>
   <p class="wall-source"><a href="https://www.airbnb.com/rooms/1798082943100451067">Listing photographs</a></p>
 </section>
