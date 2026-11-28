@@ -8,19 +8,20 @@ const mapObject = document.querySelector('#road-map');
 const navLinks = [...document.querySelectorAll('nav a')];
 const sections = navLinks.map(link => document.querySelector(link.hash));
 const house = document.querySelector('#amenities');
-const eboracum = document.querySelector('#eboracum');
+const eboracum = document.querySelector('#novum-eboracum');
 const readingRoom = eboracum.querySelector('.reading-room');
 const table = eboracum.querySelector('.card-table');
-const names = [...eboracum.querySelectorAll('.name-leaves span')];
-const nameNote = eboracum.querySelector('.name-note');
-const outingNote = eboracum.querySelector('.outing-note');
-const packs = [...table.querySelectorAll('.deck-group')].map(group => ({
-  group,
-  cards: [...group.querySelectorAll('.deal')].map(element => ({
-    element, body: element.querySelector('.card-body'), link: element.querySelector('.card-place a'),
-    turn: element.querySelector('.card-turn'), shadow: element.querySelector('.card-shadow')
-  }))
-}));
+const outingCards = [...table.querySelectorAll('.deal')].map(element => {
+  const button = element.querySelector('.card-body');
+  return {
+    element, button, turn: button.querySelector('.card-turn'),
+    shadow: element.querySelector('.card-shadow'),
+    note: document.getElementById(button.getAttribute('aria-controls'))
+  };
+});
+let latestCard = -1;
+let pinnedCard = -1;
+let hoverCard = -1;
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
 const small = matchMedia('(max-width:680px)');
 const readingMotion = matchMedia('(min-height:510px) and (prefers-reduced-motion:no-preference), (min-width:681px) and (min-height:360px) and (prefers-reduced-motion:no-preference)');
@@ -54,8 +55,10 @@ function measure() {
     houseStart: scrollY + house.getBoundingClientRect().top - header.offsetHeight,
     readingStart: scrollY + eboracum.getBoundingClientRect().top - header.offsetHeight,
     readingRange: Math.max(1, eboracum.offsetHeight - readingRoom.offsetHeight),
-    tableWidth: table.clientWidth,
-    cardHeight: packs[0].cards[0].body.offsetHeight,
+    cardHeight: outingCards[0].button.offsetHeight,
+    // Each row deals from its rightmost slot, then stays on the table.
+    dealOffsets: outingCards.map(({element}, index) =>
+      outingCards[index < 3 ? 2 : 5].element.offsetLeft - element.offsetLeft),
     // On a phone the letter is read in the space below the pinned atlas.
     sightline: small.matches ? (innerHeight + header.offsetHeight + atlas.offsetHeight) / 2 : innerHeight * .57
   };
@@ -94,64 +97,76 @@ function interval(t, start, end) {
   return x * x * (3 - 2 * x);
 }
 
-function drawCards() {
-  if (!readingMotion.matches) return;
-  const progress = clamp((scrollY - geometry.readingStart) / geometry.readingRange);
-  if (progress === lastDeal) return;
-  lastDeal = progress;
-
-  const prefix = interval(progress, .012, .05);
-  const translation = interval(progress, .066, .112);
-  const weights = [1 - prefix, prefix * (1 - translation), translation];
-  names.forEach((name, index) => {
-    name.style.opacity = weights[index];
-    name.style.transform = 'translateY(' + ((1 - weights[index]) * (index === 0 ? -7 : 7)) + 'px)';
+function showOuting() {
+  const selected = hoverCard >= 0 ? hoverCard : pinnedCard >= 0 ? pinnedCard : latestCard;
+  outingCards.forEach(({button, note}, index) => {
+    const active = index === selected;
+    note.hidden = !active;
+    button.setAttribute('aria-pressed', String(active));
   });
-  const intro = interval(progress, .117, .15);
-  nameNote.style.opacity = 1 - intro;
-  outingNote.style.opacity = intro;
-
-  // Clear the completed Nature reading, then slide the second pack onto
-  // the same table. Each phase has a brief resting position at either end.
-  const clear = interval(progress, .505, .575);
-  const enter = interval(progress, .565, .615);
-  packs[0].group.style.transform = 'translateX(' + (-105 * clear) + '%)';
-  packs[0].group.style.opacity = 1 - clear;
-  packs[1].group.style.transform = 'translateX(' + (42 * (1 - enter)) + '%)';
-  packs[1].group.style.opacity = enter;
-  drawPack(packs[0].cards, clamp((progress - .15) / .348), clear === 0);
-  drawPack(packs[1].cards, clamp((progress - .62) / .345), enter === 1);
 }
 
-function drawPack(cards, progress, packVisible) {
-  const time = progress * cards.length;
-  const spread = geometry.tableWidth * (small.matches ? .46 : .413);
-  cards.forEach(({element, body, turn, shadow, link}, index) => {
-    const t = clamp((time - index) / .87);
-    // Only the exposed card on the reading pile can receive focus or a tap.
-    const readable = packVisible && t >= .83 && (index === cards.length - 1 || time < index + 1.52);
-    link.tabIndex = readable ? 0 : -1;
-    const slip = interval(t, 0, .18);
-    const sweep = interval(t, .10, .79);
-    const flip = interval(t, .32, .83);
-    const land = interval(t, .76, .98);
-    const lift = Math.sin(Math.PI * interval(t, .05, .97));
-    const follow = Math.sin(Math.PI * interval(t, .80, 1));
-    const edge = index - 1;
-    // Let the next face-down card follow a few millimetres before it slips back.
-    const friction = index > 0 ? Math.sin(Math.PI * interval(time - index + 1, 0, .23)) : 0;
-    const x = spread * (.13 * slip + .87 * sweep) + edge * 4 * land + friction * 2;
-    const y = -(cards.length - index) * 2 * (1 - slip) - lift * geometry.cardHeight * .105 + edge * 4 * land + follow * 2;
-    const roll = -5 * (1 - sweep) - 6 * slip * (1 - sweep) + edge * 3.1 * land + follow * 1.2;
-    const scale = 1 + lift * .065 - (small.matches ? .24 * (1 - sweep) : 0);
-    element.style.zIndex = t > .20 ? cards.length + index + 1 : cards.length - index;
-    body.style.transform = 'translate3d(' + x + 'px,' + y + 'px,0) rotate(' + roll + 'deg) scale(' + scale + ')';
-    turn.style.transform = 'rotateX(' + (-12 * lift + 3 * follow) + 'deg) rotateY(' + (-180 * flip) + 'deg)';
-    element.style.setProperty('--sheen', Math.sin(Math.PI * flip) * .77);
-    shadow.style.transform = 'translate(' + (x + 2 + 11 * lift) + 'px,' + (y + 4 + 27 * lift) + 'px) rotate(' + roll + 'deg) scaleX(' + (.94 - .24 * Math.sin(Math.PI * flip)) + ')';
-    shadow.style.opacity = .27 + lift * .18;
-    shadow.style.filter = 'blur(' + (2 + lift * 8) + 'px)';
+outingCards.forEach(({button}, index) => {
+  button.addEventListener('pointermove', event => {
+    if (event.pointerType === 'mouse' && hoverCard !== index) {
+      hoverCard = index;
+      showOuting();
+    }
   });
+  button.addEventListener('pointerleave', () => {
+    if (hoverCard === index) {
+      hoverCard = -1;
+      showOuting();
+    }
+  });
+  function selectCard() {
+    pinnedCard = index;
+    hoverCard = -1;
+    showOuting();
+  }
+  button.addEventListener('click', event => {
+    selectCard();
+    if (event.detail === 0) outingCards[index].note.querySelector('a').focus({preventScroll:true});
+  });
+  button.addEventListener('focus', selectCard);
+});
+
+function drawCards() {
+  const animated = readingMotion.matches;
+  const progress = animated ? clamp((scrollY - geometry.readingStart) / geometry.readingRange) : 1;
+  if (progress === lastDeal) return;
+  if (lastDeal >= 0 && animated) {
+    pinnedCard = -1;
+    hoverCard = -1;
+  }
+  lastDeal = progress;
+  const time = clamp((progress - .045) / .92) * outingCards.length;
+  let lastShown = -1;
+  outingCards.forEach(({element, button, turn, shadow}, index) => {
+    const t = clamp((time - index) / .77);
+    const sweep = interval(t, .12, .85);
+    const flip = interval(t, .32, .82);
+    const lift = Math.sin(Math.PI * interval(t, .06, .98));
+    const settle = Math.sin(Math.PI * interval(t, .78, 1));
+    const depth = 3 - index % 3;
+    const tilt = [-2.6, 1.3, -1.2, 1.9, -1.6, 2.5][index];
+    const height = geometry.cardHeight;
+    // A short lateral pull clears the pack before the wrist turns the card.
+    const x = geometry.dealOffsets[index] * (1 - sweep) +
+      height * (.12 * Math.sin(Math.PI * interval(t, 0, .65)));
+    const y = -depth * 1.7 * (1 - sweep) - height * .16 * lift + 2 * settle;
+    const roll = -5 * (1 - sweep) + tilt * sweep - 7 * lift + settle;
+    element.style.zIndex = t === 0 ? depth : t < 1 ? 8 : 1;
+    button.style.transform = 'translate(' + x + 'px,' + y + 'px) rotate(' + roll + 'deg) scale(' + (1 + .07 * lift) + ')';
+    turn.style.transform = 'rotateX(' + (-12 * lift) + 'deg) rotateY(' + (-180 * flip) + 'deg)';
+    element.style.setProperty('--sheen', Math.sin(Math.PI * flip) * .7);
+    shadow.style.transform = 'translate(' + (x + 2 + lift * 8) + 'px,' + (y + 4 + lift * 17) + 'px) rotate(' + roll + 'deg)';
+    shadow.style.filter = 'blur(' + (2 + 6 * lift) + 'px)';
+    button.disabled = t < .8;
+    if (!button.disabled) lastShown = index;
+  });
+  latestCard = animated ? lastShown : 0;
+  showOuting();
 }
 
 function draw() {
@@ -208,22 +223,7 @@ addEventListener('resize', measure);
 new ResizeObserver(measure).observe(document.body);
 document.fonts.ready.then(measure);
 readingMotion.addEventListener('change', () => {
-  if (!readingMotion.matches) {
-    [...names, nameNote, outingNote].forEach(el => {
-      el.style.removeProperty('opacity');
-      el.style.removeProperty('transform');
-    });
-    for (const {group, cards} of packs) {
-      group.style.removeProperty('transform');
-      group.style.removeProperty('opacity');
-      for (const {element, body, turn, link} of cards) {
-        link.removeAttribute('tabindex');
-        element.style.removeProperty('z-index');
-        body.style.removeProperty('transform');
-        turn.style.removeProperty('transform');
-      }
-    }
-  }
+  pinnedCard = hoverCard = -1;
   measure();
 });
 
