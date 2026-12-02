@@ -309,3 +309,25 @@ const typeObserver = new IntersectionObserver(entries => {
   }
 }, {threshold:.6});
 document.querySelectorAll('[data-type]').forEach(note => typeObserver.observe(note));
+
+// Open paper slips in the wide margins. Narrow margins carry just their word.
+const sideSlips = [...document.querySelectorAll('.note-slip')];
+const wideMargins = matchMedia('(min-width:1100px)');
+function fitSlips() {
+  for (const slip of sideSlips) slip.open = wideMargins.matches;
+}
+fitSlips();
+wideMargins.addEventListener('change', fitSlips);
+document.addEventListener('pointerdown', event => {
+  if (!wideMargins.matches) {
+    for (const slip of sideSlips) if (!slip.contains(event.target)) slip.open = false;
+  }
+});
+document.addEventListener('keydown', event => {
+  if (event.key !== 'Escape' || wideMargins.matches) return;
+  const open = sideSlips.find(slip => slip.open);
+  if (open) {
+    open.open = false;
+    open.querySelector('summary').focus({preventScroll:true});
+  }
+});

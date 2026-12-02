@@ -17,11 +17,9 @@
 .press-body {
   position:absolute; inset:auto 0 0; aspect-ratio:1000 / 478;
   pointer-events:none; z-index:2; filter:drop-shadow(0 8px 5px #130e0b45);
-  clip-path:inset(-4% -3% -4%);
-  transition:clip-path .72s cubic-bezier(.2,.72,.25,1);
 }
+.press-running .press-body { top:calc(var(--bite) - 3.1cqw); bottom:auto; }
 .portable-model { display:block; width:100%; height:100%; }
-.press-running .press-body { top:calc(var(--bite) - 3.1cqw); bottom:auto; clip-path:inset(-4% -3% 49%); }
 .print-head {
   position:absolute; left:var(--head,50%); top:6.4%; width:clamp(16px,3.3%,30px); height:20%;
   transform:translateX(-50%); transition:left 28ms linear;
@@ -34,7 +32,7 @@
 .print-head::after { right:0; transform:scaleX(-1); }
 .slug { position:absolute; left:43%; top:-.48em; bottom:6%; width:15%; background:#a9aa96; border:1px solid #596050; transform:scaleY(.35); transform-origin:bottom; }
 .ribbon { position:absolute; inset:58% 4% 12%; background:linear-gradient(#292325 55%,#643836 55%); }
-.agenda > .evening-print { width:min(68%,450px); margin:clamp(35px,5vw,64px) auto 0; }
+.agenda-leaf .evening-print { width:min(100%,410px); margin:0 0 clamp(28px,4vh,52px) auto; }
 .agenda-entry h3 {
   display: flex;
   align-items: baseline;
@@ -95,14 +93,10 @@
   83% { transform:translate(-.02em,var(--baseline)) rotate(calc(var(--tilt) - 2deg)); }
 }
 
-#fika { margin:22px 0 clamp(30px,4.6vh,48px) auto; --rest-angle:1deg; background:#f0e4ca; }
-#ubuntu { margin:32px 2% 32px auto; --rest-angle:-1deg; }
-.pastoral-note { align-self:end; --rest-angle:1deg; }
-.lexicon .air { align-self:center; background:#e7e8db; }
 @media (max-width:680px) {
   .agenda { padding-inline:3%; }
   .agenda-leaf { width:91%; padding-inline:7%; }
-  .agenda > .evening-print { width:84%; }
+  .agenda-leaf .evening-print { width:100%; }
 }
 @media print {
   .agenda .agenda-leaf,.agenda .agenda-entry p { clip-path:none!important; }

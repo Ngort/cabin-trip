@@ -43,6 +43,7 @@ const entries = Array.from(section.querySelectorAll('.agenda-entry'), (entry, ro
 // Measure the real printed glyphs so the guide strikes the same line the reader sees.
 const range = document.createRange();
 function measure() {
+  section.style.setProperty('--rise-position', entries[1].entry.offsetTop + 'px');
   const paper = sheet.getBoundingClientRect();
   const bed = desk.getBoundingClientRect();
   for (const item of entries) {
@@ -61,8 +62,11 @@ function measure() {
 
 const model = desk.querySelector('.portable-model');
 const keyByLetter = new Map();
+let modelRoot, basket;
 function connectKeys() {
-  for (const key of model.contentDocument?.querySelectorAll('[data-key]') || []) {
+  try { modelRoot = model.contentDocument?.querySelector('svg'); } catch { return; }
+  basket = modelRoot?.querySelector('#basket-action');
+  for (const key of modelRoot?.querySelectorAll('[data-key]') || []) {
     keyByLetter.set(key.dataset.key, key);
   }
 }
@@ -71,13 +75,30 @@ connectKeys();
 const slug = desk.querySelector('.slug');
 let row = 0, count = 0, phase = 'waiting', timer = 0;
 let stroke, paperFeed, pressed, lastLine, spoolTurn = 0;
+let biteAt = 0, following = false, previousScroll = scrollY;
+const machine = desk.querySelector('.press-body');
+function scrollLimit() {
+  const bed = desk.getBoundingClientRect();
+  // The first two letter rows sit above the viewport edge. The rest of the
+  // keyboard is painted immediately below it at its ordinary document size.
+  return Math.max(0, bed.top + scrollY + biteAt - bed.width * .031 + machine.offsetHeight * .68 - innerHeight);
+}
+function followPaper() {
+  if (!following || reduced.matches || document.hidden) return;
+  const limit = scrollLimit();
+  if (Math.abs(scrollY - limit) > 1) window.scrollTo({top:limit, behavior:'instant'});
+  previousScroll = scrollY;
+}
 function rest() {
   pressed?.classList.remove('down');
   stroke?.cancel();
 }
 function position(bite, x) {
+  const advanced = biteAt !== bite;
+  biteAt = bite;
   desk.style.setProperty('--bite', bite + 'px');
   desk.style.setProperty('--head', x + 'px');
+  if (advanced) followPaper();
 }
 function align(item, index) {
   const glyph = item.glyphs[Math.max(0,index - 1)];
@@ -103,6 +124,7 @@ function finish() {
   entries.forEach(markDone);
   row = entries.length;
   phase = 'finished';
+  following = false;
   desk.classList.remove('press-running','press-feeding');
   desk.style.removeProperty('--head');
 }
@@ -110,6 +132,7 @@ function reset() {
   clearTimeout(timer);
   rest();
   paperFeed?.cancel();
+  following = false;
   row = count = 0;
   phase = 'waiting';
   lastLine = null;
@@ -128,11 +151,6 @@ function typeNext() {
   desk.classList.remove('press-feeding');
   if (count === item.text.length) {
     markDone(item);
-    const insert = item.entry.nextElementSibling;
-    if (insert?.classList.contains('gloss')) {
-      position(insert.offsetTop + insert.offsetHeight + 8, item.left);
-      feed(16);
-    }
     rest();
     row++;
     phase = 'waiting';
@@ -142,7 +160,7 @@ function typeNext() {
   const glyph = item.glyphs[count];
   if (lastLine !== null && Math.abs(glyph.top-lastLine) > 2) {
     lastLine = glyph.top;
-    model.contentDocument?.getElementById('return-lever')?.animate(
+    modelRoot?.querySelector('#return-lever')?.animate(
       [{transform:'translateY(0)'}, {transform:'translateY(5px)'}, {transform:'translateY(0)'}],
       {duration:145}
     );
@@ -156,9 +174,12 @@ function typeNext() {
   align(item, count);
   rest();
   spoolTurn = (spoolTurn + 2) % 360;
-  model.contentDocument?.documentElement.style.setProperty('--spool-turn', spoolTurn + 'deg');
+  modelRoot?.style.setProperty('--spool-turn', spoolTurn + 'deg');
   pressed = keyByLetter.get(char.toUpperCase());
   pressed?.classList.add('down');
+  if (char !== ' ') basket?.animate([
+    {transform:'none'}, {transform:'translate(-4px,-14px) skewX(2deg)'}, {transform:'none'}
+  ], {duration:54});
   if (char !== ' ') stroke = slug.animate([
     {transform:'scaleY(.35)'},{transform:'scaleY(1)'},{transform:'scaleY(.35)'}
   ], {duration:46});
@@ -174,31 +195,33 @@ function assemble(item) {
   timer = setTimeout(typeNext, 405 + item.title.length * 48);
 }
 function checkPosition() {
-  if (reduced.matches) return;
+  if (reduced.matches || document.hidden) return;
   const top = section.getBoundingClientRect().top;
   if (top >= innerHeight) {
     if (row || phase !== 'waiting') reset();
     return;
   }
   if (phase === 'finished') return;
-  // On a fast jump, leave the passed material readable and resume at the visible entry.
-  const header = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--header'));
-  while (row < entries.length && entries[row].entry.getBoundingClientRect().bottom < header) {
-    clearTimeout(timer);
-    rest();
-    markDone(entries[row++]);
-    phase = 'waiting';
+  if (scrollY < previousScroll - 2) following = false;
+  previousScroll = scrollY;
+  if (scrollY >= scrollLimit() - 1) {
+    following = true;
+    followPaper();
   }
   if (row === entries.length) {
     finish();
     return;
   }
-  if (phase === 'waiting' && entries[row].entry.getBoundingClientRect().top < innerHeight * .86) {
+  if (phase === 'waiting' && (following || entries[row].entry.getBoundingClientRect().top < innerHeight * .86)) {
     assemble(entries[row]);
   }
 }
+function destinationAfterAgenda(hash) {
+  const target = document.getElementById(hash.slice(1));
+  return target && !section.contains(target) && (section.compareDocumentPosition(target) & Node.DOCUMENT_POSITION_FOLLOWING);
+}
 function syncMotion() {
-  if (reduced.matches) finish();
+  if (reduced.matches || destinationAfterAgenda(location.hash) || section.getBoundingClientRect().bottom < 0) finish();
   else {
     measure();
     reset();
@@ -224,3 +247,44 @@ document.fonts.ready.then(reflow);
 addEventListener('scroll', onScroll, {passive:true});
 addEventListener('resize', onScroll);
 reduced.addEventListener('change', syncMotion);
+
+// A return through the navigation, including a second click on the same fragment,
+// starts a new pass even when the previous sheet was left fully typed.
+function replayAtAgenda() {
+  if (reduced.matches || document.hidden) return;
+  reset();
+  requestAnimationFrame(checkPosition);
+}
+document.querySelector('nav a[href="#agenda"]').addEventListener('click', replayAtAgenda);
+addEventListener('hashchange', () => { if (location.hash === '#agenda') replayAtAgenda(); });
+document.addEventListener('visibilitychange', () => {
+  if (reduced.matches) return;
+  if (document.hidden) clearTimeout(timer);
+  else if (phase === 'assembling' || phase === 'typing') {
+    checkPosition();
+    if (phase === 'typing' || phase === 'assembling') {
+      clearTimeout(timer);
+      timer = setTimeout(typeNext, phase === 'assembling' ? 405 : 0);
+    }
+  } else checkPosition();
+});
+
+// Native fragment navigation remains available throughout the sequence.
+document.addEventListener('click', event => {
+  const link = event.target.closest('a[href^="#"]');
+  if (link && destinationAfterAgenda(link.hash)) finish();
+});
+addEventListener('hashchange', () => { if (destinationAfterAgenda(location.hash)) finish(); });
+
+// Stop a wheel gesture at the moving paper edge, before the browser can paint
+// the next section. Upward gestures and ordinary scrolling elsewhere stay native.
+addEventListener('wheel', event => {
+  if (reduced.matches || phase === 'finished' || event.ctrlKey || !event.deltaY) return;
+  if (event.deltaY < 0) { following = false; return; }
+  const delta = event.deltaY * (event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? innerHeight : 1);
+  if (scrollY + delta < scrollLimit()) return;
+  event.preventDefault();
+  following = true;
+  followPaper();
+  checkPosition();
+}, {passive:false});
