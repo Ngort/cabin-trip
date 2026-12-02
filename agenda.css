@@ -125,7 +125,8 @@
   content:""; position:absolute; inset:0; pointer-events:none;
   background:radial-gradient(#181a154a .55px,transparent .85px) 0 0 / 3px 3px;
 }
-.press-running .agenda-entry.pending h3, .press-running .agenda-entry.pending p { visibility:hidden; }
+.press-running .agenda-entry.pending .scrap { visibility:hidden; }
+.press-running .agenda-entry.pending p { clip-path:inset(50%); }
 .press-running .agenda-entry.assembling p { clip-path:polygon(0 0,100% 0,100% var(--line-top,0px),var(--ink-x,0px) var(--line-top,0px),var(--ink-x,0px) var(--line-bottom,0px),0 var(--line-bottom,0px)); }
 .agenda-entry.assembling .scrap {
   animation: scrap-land 390ms steps(1,end) var(--delay) backwards;
@@ -158,7 +159,7 @@
 @media print {
   .agenda .agenda-leaf,.agenda .agenda-entry p { clip-path:none!important; }
   .agenda-entry h3,.agenda-entry p { visibility:visible!important; }
-  .agenda-entry .scrap { animation:none!important; }
+  .agenda-entry .scrap { animation:none!important; visibility:visible!important; }
   .press-body { display:none; }
   .agenda-desk { padding:0; }
 }
