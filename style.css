@@ -269,6 +269,7 @@ main .agenda {padding-left:var(--note-rail)}
   .gloss .word-kind {margin-top:0}
   .eboracum .reading-room {padding-left:var(--note-rail)}
   .journey .stops {padding-inline:0}
+  .packing {padding-right:calc(var(--note-rail) + 28px)}
   .packing #ubuntu {top:68%}
 }
 @media(max-width:680px) {
