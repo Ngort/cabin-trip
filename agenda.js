@@ -59,17 +59,18 @@ function measure() {
   }
 }
 
-const keys = desk.querySelector('.key-bank');
-for (const label of 'QWERTYUIOP') {
-  const key = document.createElement('i');
-  key.className = 'type-key';
-  key.textContent = label;
-  keys.append(key);
+const model = desk.querySelector('.portable-model');
+const keyByLetter = new Map();
+function connectKeys() {
+  for (const key of model.contentDocument?.querySelectorAll('[data-key]') || []) {
+    keyByLetter.set(key.dataset.key, key);
+  }
 }
+model.addEventListener('load', connectKeys);
+connectKeys();
 const slug = desk.querySelector('.slug');
-const keyByLetter = new Map(Array.from(keys.children, key => [key.textContent, key]));
 let row = 0, count = 0, phase = 'waiting', timer = 0;
-let stroke, paperFeed, pressed, lastLine;
+let stroke, paperFeed, pressed, lastLine, spoolTurn = 0;
 function rest() {
   pressed?.classList.remove('down');
   stroke?.cancel();
@@ -127,6 +128,11 @@ function typeNext() {
   desk.classList.remove('press-feeding');
   if (count === item.text.length) {
     markDone(item);
+    const insert = item.entry.nextElementSibling;
+    if (insert?.classList.contains('gloss')) {
+      position(insert.offsetTop + insert.offsetHeight + 8, item.left);
+      feed(16);
+    }
     rest();
     row++;
     phase = 'waiting';
@@ -136,6 +142,10 @@ function typeNext() {
   const glyph = item.glyphs[count];
   if (lastLine !== null && Math.abs(glyph.top-lastLine) > 2) {
     lastLine = glyph.top;
+    model.contentDocument?.getElementById('return-lever')?.animate(
+      [{transform:'translateY(0)'}, {transform:'translateY(5px)'}, {transform:'translateY(0)'}],
+      {duration:145}
+    );
     position(item.start + glyph.bottom + 1, item.left + glyph.left);
     feed(Math.min(20, glyph.bottom-glyph.top));
     timer = setTimeout(typeNext, 145);
@@ -145,6 +155,8 @@ function typeNext() {
   const char = item.text[count++];
   align(item, count);
   rest();
+  spoolTurn = (spoolTurn + 2) % 360;
+  model.contentDocument?.documentElement.style.setProperty('--spool-turn', spoolTurn + 'deg');
   pressed = keyByLetter.get(char.toUpperCase());
   pressed?.classList.add('down');
   if (char !== ' ') stroke = slug.animate([
