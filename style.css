@@ -92,7 +92,6 @@ nav a{text-decoration:none;font-size:15px}nav a:hover,nav a[aria-current]{text-d
 .type-strike{animation:strike .001s step-end backwards}@keyframes strike{from{opacity:0}to{opacity:1}}
 .agenda-leaf{background:#f5eddb;transform:rotate(-.4deg);--rest-angle:-.4deg;box-shadow:1px 2px 0 #cabda7,2px 4px 0 #e7dac1,3px 9px 14px #130e0c44}
 .agenda-margins{display:grid;gap:20px}.agenda-margins .air{margin-top:0}
-.agenda dl{margin-top:24px}.agenda dt{font:15px var(--mono);margin:20px 0 6px}.agenda dd{font-size:19px}
 .evening-print{max-width:450px;transform:rotate(-1deg);margin:27px 0 1px;border:5px solid #f9f0de;box-shadow:0 1px 3px #33281855}
 .evening-print img{width:100%;height:auto;display:block}.air{--rest-angle:.7deg;background:#e7e8db}
 .lexicon{display:grid;align-items:center;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:5%;max-width:1440px;margin:auto;padding-top:20px}

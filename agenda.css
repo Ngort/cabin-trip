@@ -1,0 +1,108 @@
+.agenda {
+  display: block;
+  max-width: 1330px;
+}
+.agenda-desk {
+  display: grid;
+  grid-template-columns: minmax(185px, .77fr) minmax(0, 1.6fr);
+  gap: clamp(25px, 5vw, 86px);
+  align-items: start;
+}
+.press-station {
+  position: sticky;
+  top: calc(var(--header) + 10vh);
+  padding-top: 16px;
+  color: #fbecd4;
+}
+.press-station h2 { margin-left: 6%; }
+.portable { display: block; width: 100%; max-width: 365px; margin-top: 20px; }
+.portable .typebar { transform-origin: 160px 112px; transform: scaleY(.28) skewX(-14deg); }
+.portable .key.down, .portable .space-key.down { transform: translateY(2px); filter: brightness(.76); }
+.agenda-leaf { min-width: 0; padding: clamp(32px, 4.3vw, 64px); }
+.agenda-entry + .agenda-entry { margin-top: clamp(38px, 6.5vh, 66px); }
+.agenda-entry h3 {
+  display: flex;
+  align-items: baseline;
+  width: fit-content;
+  margin: 0 0 18px;
+  font-size: clamp(34px, 3.65vw, 57px);
+  line-height: 1;
+  letter-spacing: 0;
+}
+.agenda-entry p {
+  position: relative;
+  max-width: 50ch;
+  font: clamp(16px, 1.35vw, 20px)/1.57 var(--mono);
+  color: #423b2d;
+}
+.scrap {
+  display: inline-block;
+  position: relative;
+  margin-right: -.025em;
+  filter: drop-shadow(.02em .04em .025em #4a391849);
+  transform: translateY(var(--baseline)) rotate(var(--tilt));
+}
+.scrap i {
+  display: block;
+  position: relative;
+  padding: .025em .08em .065em;
+  min-width: .33em;
+  text-align: center;
+  font-style: normal;
+  clip-path: var(--cut);
+  color: var(--pigment);
+  background-color: var(--stock);
+  background-image: url(assets/grain.png);
+  background-blend-mode: soft-light;
+}
+.stock-0 { --stock:#762e2c; --pigment:#fff2d5; font-family:Georgia,serif; font-weight:bold; }
+.stock-1 { --stock:#e9d8af; --pigment:#262824; font-family:var(--book); }
+.stock-2 { --stock:#2c483d; --pigment:#fff2c8; font-family:"Arial Narrow",Arial,sans-serif; font-weight:bold; }
+.stock-3 { --stock:#e9b963; --pigment:#342b24; font-family:var(--mono); }
+.stock-4 { --stock:#d2d9c8; --pigment:#353e42; font-family:Georgia,serif; }
+.stock-4 i { font-style:italic; }
+.stock-5 { --stock:#343440; --pigment:#f6dbc0; font-family:var(--book); font-weight:bold; }
+.stock-2 i::after, .stock-3 i::after {
+  content:""; position:absolute; inset:0; pointer-events:none;
+  background:radial-gradient(#181a154a .55px,transparent .85px) 0 0 / 3px 3px;
+}
+.agenda-entry.waiting:not(.assembling) .scrap, .agenda-entry.waiting .ink-copy { visibility: hidden; }
+.agenda-entry.assembling .scrap {
+  animation: scrap-land 390ms steps(1,end) var(--delay) backwards;
+}
+@keyframes scrap-land {
+  0% { opacity:0; transform:translate(var(--from-x),-.8em) rotate(var(--from-angle)); }
+  16% { opacity:1; transform:translate(var(--from-x),-.65em) rotate(var(--from-angle)); }
+  40% { transform:translate(calc(var(--from-x) * .45),-.38em) rotate(calc(var(--from-angle) * .52)); }
+  62% { transform:translate(.05em,.07em) rotate(calc(var(--tilt) + 5deg)); }
+  83% { transform:translate(-.02em,var(--baseline)) rotate(calc(var(--tilt) - 2deg)); }
+}
+.ink-tail { color:transparent; }
+.agenda-margins {
+  margin-top: clamp(36px, 5vw, 70px);
+  display: grid;
+  grid-template-columns: repeat(3,minmax(0,1fr));
+  align-items: start;
+  gap: clamp(12px,2vw,30px);
+}
+.agenda-margins .gloss { width:100%; }
+.agenda-margins .gloss:nth-child(2) { margin-top:14px; }
+.agenda-margins .gloss:nth-child(3) { --rest-angle:-1deg; }
+@media (max-width:680px) {
+  .agenda-desk { display:block; }
+  .press-station {
+    top:var(--header); z-index:3; display:flex; justify-content:space-between;
+    align-items:center; padding:0 12px; margin:0 -2px 6px; height:90px;
+    background:linear-gradient(to bottom,var(--ambient) 82%,transparent);
+  }
+  .press-station h2 { margin:0; font-size:42px; }
+  .portable { width:128px; height:92px; margin:0; }
+  .agenda-leaf { padding:32px 23px; }
+  .agenda-margins { display:grid; grid-template-columns:1fr; gap:14px; }
+  .agenda-margins .gloss:nth-child(2) { justify-self:end; margin:0; }
+}
+@media print {
+  .agenda-entry .scrap, .agenda-entry .ink-copy { animation:none!important; visibility:visible!important; }
+  .ink-tail { color:inherit; }
+  .press-station { position:static; }
+}
