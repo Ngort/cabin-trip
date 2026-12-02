@@ -263,7 +263,7 @@ const paperObserver = new IntersectionObserver(entries => {
     paperObserver.unobserve(entry.target);
   }
 }, {threshold:.16});
-document.querySelectorAll('.gloss,.definition,.agenda-leaf,.packing-page').forEach(page => paperObserver.observe(page));
+document.querySelectorAll('.gloss,.definition,.packing-page').forEach(page => paperObserver.observe(page));
 
 const pinsObserver = new IntersectionObserver(entries => {
   for (const entry of entries) {
