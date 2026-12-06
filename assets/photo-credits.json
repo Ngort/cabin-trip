@@ -10,14 +10,11 @@
     "changes": "Resized and compressed for display."
   },
   {
-    "file": "cambridge.jpg",
-    "subject": "Snow falling on Massachusetts Avenue in Harvard Square",
-    "title": "Harvard Square in a snowstorm (51307543639).jpg",
-    "author": "Chris Rycroft",
-    "source": "https://commons.wikimedia.org/wiki/File:Harvard_Square_in_a_snowstorm_(51307543639).jpg",
-    "license": "CC BY 2.0",
-    "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
-    "changes": "Resized and compressed for display."
+    "file": "https://www.cambridgema.gov/-/media/Images/CDD/Parks/Hoyt/hoytgallerysmall.jpg",
+    "subject": "Community photographs on the fence around Hoyt Field",
+    "title": "Hoyt Through Your Eyes",
+    "author": "City of Cambridge",
+    "source": "https://www.cambridgema.gov/cdd/projects/parks/hoytfield"
   },
   {
     "file": "diner.jpg",
