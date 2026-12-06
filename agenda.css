@@ -1,5 +1,3 @@
-@property --bite { syntax:"<length>"; inherits:true; initial-value:0px; }
-.press-feeding { transition:--bite 135ms cubic-bezier(.2,.7,.35,1); }
 .agenda { display:block; max-width:1220px; }
 .agenda-desk {
   position:relative; container-type:inline-size; width:min(100%,920px); margin:auto;
@@ -22,7 +20,7 @@
 .portable-model { display:block; width:100%; height:100%; }
 .print-head {
   position:absolute; left:var(--head,50%); top:6.4%; width:clamp(16px,3.3%,30px); height:20%;
-  transform:translateX(-50%); transition:left 28ms linear;
+  transform:translateX(-50%);
 }
 .print-head::before,.print-head::after {
   content:""; position:absolute; top:0; bottom:0; width:44%;
@@ -82,17 +80,6 @@
 .press-running .agenda-entry.pending .scrap { visibility:hidden; }
 .press-running .agenda-entry.pending p { clip-path:inset(50%); }
 .press-running .agenda-entry.assembling p { clip-path:polygon(0 0,100% 0,100% var(--line-top,0px),var(--ink-x,0px) var(--line-top,0px),var(--ink-x,0px) var(--line-bottom,0px),0 var(--line-bottom,0px)); }
-.agenda-entry.assembling .scrap {
-  animation: scrap-land 390ms steps(1,end) var(--delay) backwards;
-}
-@keyframes scrap-land {
-  0% { opacity:0; transform:translate(var(--from-x),-.8em) rotate(var(--from-angle)); }
-  16% { opacity:1; transform:translate(var(--from-x),-.65em) rotate(var(--from-angle)); }
-  40% { transform:translate(calc(var(--from-x) * .45),-.38em) rotate(calc(var(--from-angle) * .52)); }
-  62% { transform:translate(.05em,.07em) rotate(calc(var(--tilt) + 5deg)); }
-  83% { transform:translate(-.02em,var(--baseline)) rotate(calc(var(--tilt) - 2deg)); }
-}
-
 @media (max-width:680px) {
   .agenda { padding-inline:3%; }
   .agenda-leaf { width:91%; padding-inline:7%; }
@@ -104,4 +91,114 @@
   .agenda-entry .scrap { animation:none!important; visibility:visible!important; }
   .press-body { display:none; }
   .agenda-desk::after { display:none; }
+}
+
+/* The two notes sit on the desk. Only the carriage feeds the paper. */
+main .agenda {
+  display:grid; grid-template-columns:clamp(150px,15vw,218px) minmax(0,1fr) clamp(195px,17vw,248px);
+  grid-template-areas:"fika desk sky"; align-items:start; gap:clamp(12px,1.6vw,28px);
+  max-width:1600px; padding-inline:clamp(12px,2vw,34px);
+}
+.agenda-desk { grid-area:desk; width:100%; }
+.fika-margin { grid-area:fika; align-self:stretch; }
+.agenda #fika {
+  position:sticky; top:clamp(calc(var(--header) + 12px),30vh,240px); left:auto;
+  width:100%; transform:rotate(-1.5deg); animation:none;
+}
+.weather-margin { grid-area:sky; position:sticky; top:calc(var(--header) + 14px); min-width:0; }
+.weather-paper {
+  position:relative; isolation:isolate; color:#3f443b; padding:19px 15px 13px 18px;
+  transform:rotate(1deg); border-radius:3px 2px 8px 3px / 2px 5px 5px 4px;
+  background:#f4e9cb url(assets/grain.png); background-blend-mode:soft-light;
+  box-shadow:1px 2px 0 #cfc2a3,2px 4px 0 #e5d7b5,3px 7px 12px #20150847;
+  font-family:Pen,cursive;
+}
+.weather-paper::before {
+  content:""; position:absolute; inset:0; pointer-events:none; z-index:-1;
+  background:repeating-linear-gradient(0deg,transparent 0 20px,#67828823 20px 21px),
+    linear-gradient(96deg,#b4a47c26,transparent 19%,transparent 91%,#bca77b2b);
+  border-left:3px double #977d643d;
+}
+.weather-paper::after {
+  content:""; position:absolute; width:46px; height:15px; top:-7px; left:39%;
+  transform:rotate(-5deg); background:#d5b87c91; border-inline:2px dotted #eee3bc;
+  box-shadow:0 1px 1px #876a3a36;
+}
+.weather-paper h2 {font:clamp(27px,2.55vw,38px)/1.05 Pen,cursive; letter-spacing:-.035em; color:#36493e;}
+.weather-key,.weather-source { font:15px/1.2 Pen,cursive; color:#4c514a; }
+.weather-key {margin:3px 0 9px;}
+.weather-source {margin-top:8px; font-size:14px;}
+.weather-source a {text-decoration-thickness:1px;}
+.sketchbook {position:absolute; overflow:hidden;}
+.weather-days {list-style:none; padding:0; margin:0;}
+.weather-day {
+  display:grid; grid-template-columns:minmax(0,1fr) minmax(68px,.84fr);
+  grid-template-areas:"day art" "temp art" "summary summary" "chance chance";
+  align-items:center; padding:8px 0; border-top:1px solid #6f695e65;
+}
+.weather-day time {grid-area:day; font:25px/1.08 Pen,cursive; color:#323d36;}
+.weather-day time span {font-size:.72em; color:#5d5b4c;}
+.weather-scene,.weather-reading svg {stroke:#54594f; stroke-width:1.45; fill:none; stroke-linecap:round; stroke-linejoin:round;}
+.weather-scene {grid-area:art; display:block; width:100%; max-width:100px; justify-self:end; overflow:visible;}
+.weather-reading {grid-area:temp; display:flex; align-items:center; gap:3px; font:21px/1 Pen,cursive; white-space:nowrap;}
+.weather-reading svg {width:16px; height:26px;}
+.sky-description {grid-area:summary; font:18px/1.1 Pen,cursive;}
+.wet-chance {grid-area:chance; font:15px/1.2 Pen,cursive; color:#515951;}
+.weather-scene .sun {color:#987033;}
+.sun-wash {fill:#e8c56a;stroke:#936f37;}
+.cloud-wash {fill:#e8e6d7;}
+.ridge-ink {stroke:#647260;stroke-width:1.05;}
+.pencil {stroke:#6b7068;stroke-width:.92;}
+.rain-ink {stroke:#54788a;stroke-width:1.25;}
+.mercury,.mercury-bulb {stroke:#9c4c3b;fill:#aa5742;stroke-width:1.9;}
+.weather-scene :is(.sun,.wisps,.cloud,.rain,.snow,.lightning) {display:none;}
+:is([data-sky=sunny],[data-sky=fair],[data-sky=partly]) .sun,
+:is([data-sky=wisps],[data-sky=fair],[data-sky=fog]) .wisps,
+:is([data-sky=cloudy],[data-sky=partly],[data-sky=rain],[data-sky=snow],[data-sky=storm],[data-sky=ice],[data-sky=fog]) .cloud,
+:is([data-sky=rain],[data-sky=ice],[data-sky=storm]) .rain,
+:is([data-sky=snow],[data-sky=ice]) .snow,
+[data-sky=storm] .lightning {display:inline;}
+[data-sky=partly] .sun {transform:translate(-3px,-7px);}
+[data-sky=fair] .wisps {transform:translate(27px,7px) scale(.68);}
+[data-sky=fog] .wisps {transform:translate(0,22px);}
+.sky-description,.wet-chance,.weather-reading {letter-spacing:0;}
+@media (prefers-reduced-motion:no-preference) {
+  .weather-scene .cloud {animation:pencil-cloud 8s ease-in-out infinite alternate;}
+  .weather-scene .sun {transform-box:fill-box;transform-origin:center;animation:pencil-sun 7s ease-in-out infinite alternate;}
+  .weather-scene .rain,.weather-scene .snow {animation:pencil-drops 1.7s linear infinite;}
+  .weather-scene .snow {animation-duration:3.1s;}
+  .weather-day:nth-child(2) .weather-scene use {animation-delay:-2s;}
+  .weather-reading .mercury {animation:pencil-thermometer 5s ease-in-out infinite alternate;transform-box:fill-box;transform-origin:bottom;}
+}
+@keyframes pencil-cloud {to {translate:2.8px -.6px;}}
+@keyframes pencil-sun {from {rotate:-4deg;} to {rotate:4deg;}}
+@keyframes pencil-drops {0% {translate:1px -2px;opacity:.25;} 45% {opacity:1;} 100% {translate:-1px 4px;opacity:.15;}}
+@keyframes pencil-thermometer {to {scale:1 .94;}}
+.supper-options {margin-top:14px;}
+.supper-options summary {cursor:pointer; font:17px/1.3 var(--book); text-decoration:underline; text-underline-offset:3px;}
+.stop .supper-options p {font-size:17px; line-height:1.4; margin-top:10px;}
+@media(max-width:1099px) {
+  main .agenda {grid-template-columns:32px minmax(0,1fr) clamp(182px,22vw,210px); padding-inline:7px; gap:12px;}
+  .agenda #fika {transform:none;}
+}
+@media(max-width:700px) {
+  main .agenda {grid-template-columns:32px minmax(0,1fr);grid-template-areas:"fika sky" "fika desk"; gap:23px 5px;}
+  .weather-margin {position:static; width:min(100%,440px); justify-self:end; padding:0 7px;}
+  .weather-days {display:grid; grid-template-columns:repeat(3,minmax(0,1fr));}
+  .weather-day {display:flex; flex-direction:column;align-items:flex-start; padding:7px 4px 0; border-top:1px solid #6f695e65;}
+  .weather-day + .weather-day {border-left:1px solid #6f695e45;}
+  .weather-paper {padding:16px 9px 10px;}
+  .weather-day time {font-size:20px;}
+  .weather-scene {height:46px; width:68px; max-width:100%;}
+  .weather-reading {font-size:18px;gap:1px;}
+  .weather-reading svg {width:12px;height:21px;}
+  .sky-description {font-size:16px;}
+  .wet-chance {font-size:13px;}
+  .weather-key {margin-bottom:5px;}
+}
+@media print {
+  main .agenda {display:block;}
+  .weather-margin,.agenda #fika {position:static;max-width:300px;}
+  .weather-paper {break-inside:avoid;}
+  .weather-paper * {animation:none!important;}
 }

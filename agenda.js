@@ -28,263 +28,140 @@ const entries = Array.from(section.querySelectorAll('.agenda-entry'), (entry, ro
     style.setProperty('--cut', cuts[index % cuts.length]);
     style.setProperty('--tilt', ((index * 7 % 13) - 6) + 'deg');
     style.setProperty('--baseline', ((index * 3 % 7) - 3) * .023 + 'em');
-    style.setProperty('--from-x', (col % 2 ? .5 : -.7) + 'em');
-    style.setProperty('--from-angle', (col % 2 ? 21 : -24) + 'deg');
-    style.setProperty('--delay', (col * 48 + index % 3 * 13) + 'ms');
     const clipping = document.createElement('i');
     clipping.textContent = letter;
     scrap.append(clipping);
     heading.append(scrap);
   });
   const note = entry.querySelector('p');
-  return {entry, note, text:note.textContent, title};
+  return {entry, heading, scraps:[...heading.querySelectorAll('.scrap')], note, text:note.textContent, title};
 });
 
-// Measure the real printed glyphs so the guide strikes the same line the reader sees.
+// Each heading and line of type occupies a measured stretch of native page scroll.
 const range = document.createRange();
-function measure() {
-  section.style.setProperty('--rise-position', entries[1].entry.offsetTop + 'px');
-  const paper = sheet.getBoundingClientRect();
-  const bed = desk.getBoundingClientRect();
-  for (const item of entries) {
-    const note = item.note.getBoundingClientRect();
-    item.start = note.top - paper.top;
-    item.left = note.left - bed.left;
-    item.glyphs = Array.from({length:item.text.length}, (_, index) => {
-      range.setStart(item.note.firstChild, index);
-      range.setEnd(item.note.firstChild, index + 1);
-      const glyph = range.getBoundingClientRect();
-      return {left:glyph.left-note.left, right:glyph.right-note.left,
-        top:glyph.top-note.top, bottom:glyph.bottom-note.top};
-    });
-  }
-}
-
 const model = desk.querySelector('.portable-model');
-const keyByLetter = new Map();
-let modelRoot, basket;
+const slug = desk.querySelector('.slug');
+const keys = new Map();
+let modelRoot, basket, pressed;
+let eyeLine = null;
+let frame = 0;
+let endOfPaper = 0;
+
 function connectKeys() {
   try { modelRoot = model.contentDocument?.querySelector('svg'); } catch { return; }
+  keys.clear();
   basket = modelRoot?.querySelector('#basket-action');
-  for (const key of modelRoot?.querySelectorAll('[data-key]') || []) {
-    keyByLetter.set(key.dataset.key, key);
+  for (const key of modelRoot?.querySelectorAll('[data-key]') || []) keys.set(key.dataset.key, key);
+  schedule();
+}
+function measure() {
+  const bed = desk.getBoundingClientRect();
+  for (const item of entries) {
+    item.top = item.heading.getBoundingClientRect().top - bed.top;
+    const box = item.note.getBoundingClientRect();
+    item.glyphs = Array.from({length:item.text.length}, (_, i) => {
+      range.setStart(item.note.firstChild, i);
+      range.setEnd(item.note.firstChild, i + 1);
+      const g = range.getBoundingClientRect();
+      return {x:g.left - box.left, right:g.right - box.left, y:g.top - box.top, bottom:g.bottom - box.top};
+    });
+    item.noteTop = box.top - bed.top;
+    item.noteLeft = box.left - bed.left;
   }
+  endOfPaper = sheet.offsetHeight;
+  schedule();
+}
+
+function render() {
+  frame = 0;
+  const bed = desk.getBoundingClientRect();
+  const readingY = (eyeLine ?? innerHeight * .55) - bed.top;
+  const running = !reduced.matches && readingY < endOfPaper;
+  desk.classList.toggle('press-running', running);
+  pressed?.classList.remove('down');
+  pressed = null;
+  let printed = 0;
+  let head = desk.clientWidth / 2;
+  let bite = entries[0].top - 8;
+  let strike = 0;
+  for (const [i, item] of entries.entries()) {
+    const end = entries[i + 1]?.top ?? endOfPaper;
+    const units = item.scraps.length + item.glyphs.length;
+    const progress = running ? Math.min(1, Math.max(0, (readingY - item.top) / (end - item.top))) : 1;
+    const step = progress * units;
+    const count = Math.max(0, Math.floor(step) - item.scraps.length);
+    item.entry.classList.toggle('pending', progress === 0);
+    item.entry.classList.toggle('assembling', progress > 0 && progress < 1);
+    item.scraps.forEach((scrap, j) => { scrap.style.visibility = step >= j + 1 ? '' : 'hidden'; });
+    printed += count;
+    if (!running || progress === 0) continue;
+    if (progress === 1) {
+      const last = item.glyphs[item.glyphs.length - 1];
+      bite = item.noteTop + last.bottom + 1;
+      head = item.noteLeft + last.right;
+      continue;
+    }
+    const g = item.glyphs[Math.max(0, count - 1)];
+    const x = count ? g.right + .5 : 0;
+    item.note.style.setProperty('--ink-x', x + 'px');
+    item.note.style.setProperty('--line-top', g.y + 'px');
+    item.note.style.setProperty('--line-bottom', (g.bottom + 1) + 'px');
+    bite = step < item.scraps.length ? item.top + (item.noteTop - item.top) * step / item.scraps.length : item.noteTop + g.bottom + 1;
+    head = item.noteLeft + (count ? (g.x + g.right) / 2 : g.x);
+    if (count && item.text[count - 1] !== ' ') {
+      strike = Math.sin(Math.PI * (step % 1));
+      pressed = keys.get(item.text[count - 1].toUpperCase());
+      if (strike > .25) pressed?.classList.add('down');
+    }
+  }
+  desk.style.setProperty('--bite', bite + 'px');
+  desk.style.setProperty('--head', head + 'px');
+  modelRoot?.style.setProperty('--spool-turn', (printed * 2) + 'deg');
+  slug.style.transform = 'scaleY(' + (.35 + .65 * strike) + ')';
+  if (basket) basket.style.transform = 'translate(' + (-4 * strike) + 'px,' + (-14 * strike) + 'px)';
+}
+function schedule() {
+  if (!frame) frame = requestAnimationFrame(render);
+}
+
+// Pointing at a word sets the carriage there. Subsequent scrolling continues
+// from that same position, including when the reader reverses direction.
+desk.addEventListener('pointermove', event => {
+  if (reduced.matches || event.pointerType === 'touch' || !entries[0].glyphs) return;
+  const bed = desk.getBoundingClientRect();
+  const y = event.clientY - bed.top;
+  const i = entries.findLastIndex(item => item.top <= y);
+  if (i < 0 || y > endOfPaper) return;
+  const item = entries[i];
+  const end = entries[i + 1]?.top ?? endOfPaper;
+  const x = event.clientX - bed.left - item.noteLeft;
+  const lineY = y - item.noteTop;
+  let step;
+  if (lineY < 0) {
+    step = item.scraps.filter(scrap => scrap.getBoundingClientRect().left < event.clientX).length;
+  } else {
+    let nearest = 0, distance = Infinity;
+    for (const [index, g] of item.glyphs.entries()) {
+      const dy = Math.max(g.y - lineY, lineY - g.bottom, 0);
+      const dx = Math.max(g.x - x, x - g.right, 0);
+      const candidate = dy * 10000 + dx;
+      if (candidate < distance) { nearest = index; distance = candidate; }
+    }
+    step = item.scraps.length + nearest + 1;
+  }
+  eyeLine = bed.top + item.top + (end - item.top) * step / (item.scraps.length + item.glyphs.length);
+  schedule();
+});
+function onScroll() {
+  const bed = desk.getBoundingClientRect();
+  if (bed.bottom <= 0 || bed.top >= innerHeight) eyeLine = null;
+  schedule();
 }
 model.addEventListener('load', connectKeys);
 connectKeys();
-const slug = desk.querySelector('.slug');
-let row = 0, count = 0, phase = 'waiting', timer = 0;
-let stroke, paperFeed, pressed, lastLine, spoolTurn = 0;
-let biteAt = 0, following = false, previousScroll = scrollY;
-const machine = desk.querySelector('.press-body');
-function scrollLimit() {
-  const bed = desk.getBoundingClientRect();
-  // The first two letter rows sit above the viewport edge. The rest of the
-  // keyboard is painted immediately below it at its ordinary document size.
-  return Math.max(0, bed.top + scrollY + biteAt - bed.width * .031 + machine.offsetHeight * .68 - innerHeight);
-}
-function followPaper() {
-  if (!following || reduced.matches || document.hidden) return;
-  const limit = scrollLimit();
-  if (Math.abs(scrollY - limit) > 1) window.scrollTo({top:limit, behavior:'instant'});
-  previousScroll = scrollY;
-}
-function rest() {
-  pressed?.classList.remove('down');
-  stroke?.cancel();
-}
-function position(bite, x) {
-  const advanced = biteAt !== bite;
-  biteAt = bite;
-  desk.style.setProperty('--bite', bite + 'px');
-  desk.style.setProperty('--head', x + 'px');
-  if (advanced) followPaper();
-}
-function align(item, index) {
-  const glyph = item.glyphs[Math.max(0,index - 1)];
-  const x = index ? glyph.right : glyph.left;
-  item.note.style.setProperty('--ink-x', (x + (index ? .5 : 0)) + 'px');
-  item.note.style.setProperty('--line-top', glyph.top + 'px');
-  item.note.style.setProperty('--line-bottom', (glyph.bottom + 1) + 'px');
-  position(item.start + glyph.bottom + 1, item.left + (index ? (glyph.left + glyph.right) / 2 : x));
-}
-function feed(amount) {
-  desk.classList.add('press-feeding');
-  paperFeed?.cancel();
-  paperFeed = sheet.animate([{transform:'translateY(' + amount + 'px)'},{transform:'none'}],
-    {duration:135, easing:'cubic-bezier(.2,.7,.35,1)'});
-}
-function markDone(item) {
-  item.entry.classList.remove('pending','assembling');
-}
-function finish() {
-  clearTimeout(timer);
-  rest();
-  paperFeed?.cancel();
-  entries.forEach(markDone);
-  row = entries.length;
-  phase = 'finished';
-  following = false;
-  desk.classList.remove('press-running','press-feeding');
-  desk.style.removeProperty('--head');
-}
-function reset() {
-  clearTimeout(timer);
-  rest();
-  paperFeed?.cancel();
-  following = false;
-  row = count = 0;
-  phase = 'waiting';
-  lastLine = null;
-  for (const item of entries) {
-    item.entry.classList.remove('assembling');
-    item.entry.classList.add('pending');
-    item.note.removeAttribute('style');
-  }
-  desk.classList.remove('press-feeding');
-  desk.classList.add('press-running');
-  position(entries[0].entry.offsetTop - 8, entries[0].left);
-}
-function typeNext() {
-  const item = entries[row];
-  phase = 'typing';
-  desk.classList.remove('press-feeding');
-  if (count === item.text.length) {
-    markDone(item);
-    rest();
-    row++;
-    phase = 'waiting';
-    checkPosition();
-    return;
-  }
-  const glyph = item.glyphs[count];
-  if (lastLine !== null && Math.abs(glyph.top-lastLine) > 2) {
-    lastLine = glyph.top;
-    modelRoot?.querySelector('#return-lever')?.animate(
-      [{transform:'translateY(0)'}, {transform:'translateY(5px)'}, {transform:'translateY(0)'}],
-      {duration:145}
-    );
-    position(item.start + glyph.bottom + 1, item.left + glyph.left);
-    feed(Math.min(20, glyph.bottom-glyph.top));
-    timer = setTimeout(typeNext, 145);
-    return;
-  }
-  lastLine = glyph.top;
-  const char = item.text[count++];
-  align(item, count);
-  rest();
-  spoolTurn = (spoolTurn + 2) % 360;
-  modelRoot?.style.setProperty('--spool-turn', spoolTurn + 'deg');
-  pressed = keyByLetter.get(char.toUpperCase());
-  pressed?.classList.add('down');
-  if (char !== ' ') basket?.animate([
-    {transform:'none'}, {transform:'translate(-4px,-14px) skewX(2deg)'}, {transform:'none'}
-  ], {duration:54});
-  if (char !== ' ') stroke = slug.animate([
-    {transform:'scaleY(.35)'},{transform:'scaleY(1)'},{transform:'scaleY(.35)'}
-  ], {duration:46});
-  timer = setTimeout(typeNext, /[.,?!]/.test(char) ? 90 : 27 + count % 3 * 4);
-}
-function assemble(item) {
-  count = 0;
-  lastLine = null;
-  phase = 'assembling';
-  align(item, 0);
-  feed(16);
-  item.entry.classList.replace('pending','assembling');
-  timer = setTimeout(typeNext, 405 + item.title.length * 48);
-}
-function checkPosition() {
-  if (reduced.matches || document.hidden) return;
-  const top = section.getBoundingClientRect().top;
-  if (top >= innerHeight) {
-    if (row || phase !== 'waiting') reset();
-    return;
-  }
-  if (phase === 'finished') return;
-  if (scrollY < previousScroll - 2) following = false;
-  previousScroll = scrollY;
-  if (scrollY >= scrollLimit() - 1) {
-    following = true;
-    followPaper();
-  }
-  if (row === entries.length) {
-    finish();
-    return;
-  }
-  if (phase === 'waiting' && (following || entries[row].entry.getBoundingClientRect().top < innerHeight * .86)) {
-    assemble(entries[row]);
-  }
-}
-function destinationAfterAgenda(hash) {
-  const target = document.getElementById(hash.slice(1));
-  return target && !section.contains(target) && (section.compareDocumentPosition(target) & Node.DOCUMENT_POSITION_FOLLOWING);
-}
-function syncMotion() {
-  if (reduced.matches || destinationAfterAgenda(location.hash) || section.getBoundingClientRect().bottom < 0) finish();
-  else {
-    measure();
-    reset();
-    checkPosition();
-  }
-}
-let frame = 0;
-function onScroll() {
-  if (!frame) frame = requestAnimationFrame(() => { frame = 0; checkPosition(); });
-}
-function reflow() {
-  if (reduced.matches) return;
-  paperFeed?.cancel();
-  measure();
-  if (phase === 'typing' || phase === 'assembling') align(entries[row], count);
-  else if (phase === 'waiting' && !row) position(entries[0].entry.offsetTop - 8, entries[0].left);
-  else if (phase === 'waiting') align(entries[row-1], entries[row-1].text.length);
-  checkPosition();
-}
-syncMotion();
-new ResizeObserver(reflow).observe(sheet);
-document.fonts.ready.then(reflow);
+measure();
+new ResizeObserver(measure).observe(sheet);
+document.fonts.ready.then(measure);
+addEventListener('resize', () => { eyeLine = null; measure(); });
 addEventListener('scroll', onScroll, {passive:true});
-addEventListener('resize', onScroll);
-reduced.addEventListener('change', syncMotion);
-
-// A return through the navigation, including a second click on the same fragment,
-// starts a new pass even when the previous sheet was left fully typed.
-function replayAtAgenda() {
-  if (reduced.matches || document.hidden) return;
-  reset();
-  requestAnimationFrame(checkPosition);
-}
-document.querySelector('nav a[href="#agenda"]').addEventListener('click', replayAtAgenda);
-addEventListener('hashchange', () => { if (location.hash === '#agenda') replayAtAgenda(); });
-document.addEventListener('visibilitychange', () => {
-  if (reduced.matches) return;
-  if (document.hidden) clearTimeout(timer);
-  else if (phase === 'assembling' || phase === 'typing') {
-    checkPosition();
-    if (phase === 'typing' || phase === 'assembling') {
-      clearTimeout(timer);
-      timer = setTimeout(typeNext, phase === 'assembling' ? 405 : 0);
-    }
-  } else checkPosition();
-});
-
-// Native fragment navigation remains available throughout the sequence.
-document.addEventListener('click', event => {
-  const link = event.target.closest('a[href^="#"]');
-  if (link && destinationAfterAgenda(link.hash)) finish();
-});
-addEventListener('hashchange', () => { if (destinationAfterAgenda(location.hash)) finish(); });
-
-// Stop a wheel gesture at the moving paper edge, before the browser can paint
-// the next section. Upward gestures and ordinary scrolling elsewhere stay native.
-addEventListener('wheel', event => {
-  if (reduced.matches || phase === 'finished' || event.ctrlKey || !event.deltaY) return;
-  if (event.deltaY < 0) { following = false; return; }
-  const delta = event.deltaY * (event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? innerHeight : 1);
-  if (scrollY + delta < scrollLimit()) return;
-  event.preventDefault();
-  following = true;
-  followPaper();
-  checkPosition();
-}, {passive:false});
+reduced.addEventListener('change', measure);
