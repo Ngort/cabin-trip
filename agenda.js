@@ -46,6 +46,9 @@ let modelRoot, basket, pressed;
 let eyeLine = null;
 let frame = 0;
 let endOfPaper = 0;
+let writtenThrough = 0; // Entry index plus the fraction of that entry already printed.
+let returningFromBelow = false;
+let lastScroll = scrollY;
 
 function connectKeys() {
   try { modelRoot = model.contentDocument?.querySelector('svg'); } catch { return; }
@@ -72,11 +75,29 @@ function measure() {
   schedule();
 }
 
+function resetOutsideAgenda() {
+  const bounds = section.getBoundingClientRect();
+  if (bounds.bottom > 0 && bounds.top < innerHeight) return false;
+  writtenThrough = 0;
+  eyeLine = null;
+  returningFromBelow = bounds.bottom <= 0;
+  return true;
+}
+
 function render() {
   frame = 0;
-  const bed = desk.getBoundingClientRect();
-  const readingY = (eyeLine ?? innerHeight * .55) - bed.top;
-  const running = !reduced.matches && readingY < endOfPaper;
+  if (!resetOutsideAgenda() && !returningFromBelow) {
+    const readingY = (eyeLine ?? innerHeight * .76) - desk.getBoundingClientRect().top;
+    const i = entries.findLastIndex(item => item.top <= readingY);
+    if (i >= 0) {
+      const start = entries[i].top;
+      const end = entries[i + 1]?.top ?? endOfPaper;
+      const requested = i + Math.min(1, (readingY - start) / (end - start));
+      // Keep the ink even if the reader scrolls back, points earlier, or resizes.
+      writtenThrough = Math.max(writtenThrough, requested);
+    }
+  }
+  const running = !reduced.matches && writtenThrough < entries.length;
   desk.classList.toggle('press-running', running);
   pressed?.classList.remove('down');
   pressed = null;
@@ -85,9 +106,8 @@ function render() {
   let bite = entries[0].top - 8;
   let strike = 0;
   for (const [i, item] of entries.entries()) {
-    const end = entries[i + 1]?.top ?? endOfPaper;
     const units = item.scraps.length + item.glyphs.length;
-    const progress = running ? Math.min(1, Math.max(0, (readingY - item.top) / (end - item.top))) : 1;
+    const progress = running ? Math.min(1, Math.max(0, writtenThrough - i)) : 1;
     const step = progress * units;
     const count = Math.max(0, Math.floor(step) - item.scraps.length);
     item.entry.classList.toggle('pending', progress === 0);
@@ -124,8 +144,7 @@ function schedule() {
   if (!frame) frame = requestAnimationFrame(render);
 }
 
-// Pointing at a word sets the carriage there. Subsequent scrolling continues
-// from that same position, including when the reader reverses direction.
+// Pointing ahead can advance the carriage. Earlier words stay available to read.
 desk.addEventListener('pointermove', event => {
   if (reduced.matches || event.pointerType === 'touch' || !entries[0].glyphs) return;
   const bed = desk.getBoundingClientRect();
@@ -149,12 +168,19 @@ desk.addEventListener('pointermove', event => {
     }
     step = item.scraps.length + nearest + 1;
   }
+  returningFromBelow = false;
   eyeLine = bed.top + item.top + (end - item.top) * step / (item.scraps.length + item.glyphs.length);
   schedule();
 });
 function onScroll() {
-  const bed = desk.getBoundingClientRect();
-  if (bed.bottom <= 0 || bed.top >= innerHeight) eyeLine = null;
+  const delta = scrollY - lastScroll;
+  lastScroll = scrollY;
+  if (!resetOutsideAgenda() && returningFromBelow && delta > 0) {
+    // Start the new sheet on the first forward gesture after coming back from below.
+    const firstLine = desk.getBoundingClientRect().top + entries[0].top;
+    eyeLine = Math.min(innerHeight * .76, firstLine + delta);
+    returningFromBelow = false;
+  }
   schedule();
 }
 model.addEventListener('load', connectKeys);
