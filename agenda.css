@@ -9,7 +9,7 @@
 }
 .agenda-leaf h2 { margin-bottom:clamp(28px,4vw,48px); }
 .agenda-entry + .agenda-entry { margin-top:clamp(30px,4.6vh,48px); }
-.press-running { --paper-gap:clamp(18px,2.6cqw,27px); }
+.press-running { --paper-gap:clamp(13px,2cqw,22px); }
 .press-running .agenda-leaf { clip-path:inset(-8px -8px calc(100% - var(--bite) - var(--paper-gap)) -8px); }
 /* Reserve the whole portable below the sheet, including its feet and return lever. */
 .agenda-desk::after { content:""; display:block; aspect-ratio:1000 / 447; }
