@@ -3,6 +3,13 @@ const days = [...document.querySelectorAll('.weather-day')];
 const dates = days.map(day => day.querySelector('time').dateTime);
 const cacheKey = 'cabin-trip:saugerties:forecast:' + dates[0];
 const source = document.querySelector('.weather-source');
+const unitLabel = document.querySelector('#weather-unit');
+const unitNote = document.querySelector('.unit-note');
+let celsius = false;
+let temperatures = days.map(day => ({
+  high:Number(day.querySelector('.day-high').textContent),
+  low:Number(day.querySelector('.day-low').textContent)
+}));
 const localDate = new Intl.DateTimeFormat('en-CA', {
   timeZone:'America/New_York', year:'numeric', month:'2-digit', day:'2-digit'
 });
@@ -22,7 +29,25 @@ function usable(record) {
       row?.date === dates[i] && Number.isFinite(row.high) && Number.isFinite(row.low)
       && conditions.some(([codes]) => codes.includes(row.code)));
 }
+function displayTemperatures() {
+  const degrees = f => Math.round(celsius ? (f - 32) * 5 / 9 : f);
+  temperatures.forEach(({high, low}, i) => {
+    days[i].querySelector('.day-high').textContent = degrees(high);
+    days[i].querySelector('.day-low').textContent = degrees(low);
+  });
+  unitLabel.textContent = celsius ? '°C' : '°F';
+  unitNote.textContent = celsius ? 'Freedom units' : 'Switch to Celsius';
+  unitNote.setAttribute('aria-label', celsius ? 'Freedom units (switch to Fahrenheit)' : 'Switch to Celsius');
+}
+unitNote.addEventListener('click', () => {
+  celsius = !celsius;
+  displayTemperatures();
+});
+unitNote.hidden = false;
+
 function writeForecast(record) {
+  temperatures = record.rows;
+  displayTemperatures();
   for (const [i, row] of record.rows.entries()) {
     const day = days[i];
     const [, sky, text] = conditions.find(([codes]) => codes.includes(row.code));
@@ -30,8 +55,6 @@ function writeForecast(record) {
     day.querySelector('.sky-description').textContent = text;
     const mercuryTop = Math.max(5, Math.min(30, 31 - (row.high + 5) * .33));
     day.querySelector('.mercury').setAttribute('d', 'M10 33V' + mercuryTop.toFixed(1));
-    day.querySelector('.day-high').textContent = Math.round(row.high);
-    day.querySelector('.day-low').textContent = Math.round(row.low);
     day.querySelector('.wet-chance').textContent = Number.isFinite(row.precip) ? Math.round(row.precip) + '% precip.' : '';
   }
   const stamp = new Intl.DateTimeFormat('en-US', {timeZone:'America/New_York', month:'short', day:'numeric', hour:'numeric', minute:'2-digit'}).format(record.readAt);

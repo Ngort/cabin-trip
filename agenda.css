@@ -130,6 +130,22 @@ main .agenda {
 .weather-key {margin:3px 0 9px;}
 .weather-source {margin-top:8px; font-size:14px;}
 .weather-source a {text-decoration-thickness:1px;}
+.unit-note {
+  display:block; position:relative; isolation:isolate; margin:13px 6px 4px auto;
+  max-width:calc(100% - 12px); min-height:44px; padding:9px 16px 8px;
+  border:0; border-radius:1px 2px 4px 1px; background:#f6df85 url(assets/grain.png);
+  background-blend-mode:soft-light; color:#204c87; font:24px/1.12 Pen,cursive;
+  box-shadow:1px 3px 4px #382c2445; transform:rotate(-5deg); cursor:pointer;
+}
+.unit-note::before {
+  content:""; position:absolute; width:42px; height:14px; left:24%; top:-8px;
+  transform:rotate(9deg); background:#e3d2abc9; border-inline:2px dotted #c9b68e;
+  box-shadow:0 1px 1px #806f4c35; pointer-events:none;
+}
+.unit-note[hidden] {display:none;}
+.unit-note:focus-visible {outline:2px solid #225595; outline-offset:4px;}
+.unit-note:active {box-shadow:0 1px 2px #382c2433;}
+
 .sketchbook {position:absolute; overflow:hidden;}
 .weather-days {list-style:none; padding:0; margin:0;}
 .weather-day {
@@ -164,14 +180,19 @@ main .agenda {
 [data-sky=fog] .wisps {transform:translate(0,22px);}
 .sky-description,.wet-chance,.weather-reading {letter-spacing:0;}
 @media (prefers-reduced-motion:no-preference) {
-  .weather-scene .cloud {animation:pencil-cloud 8s ease-in-out infinite alternate;}
+  .weather-scene .cloud-drift {animation:pencil-cloud 3.8s ease-in-out -1.9s infinite alternate;}
+  .weather-day:nth-child(2) .cloud-drift {animation-delay:-3s;}
+  .weather-day:nth-child(3) .cloud-drift {animation-delay:-.8s;}
   .weather-scene .sun {transform-box:fill-box;transform-origin:center;animation:pencil-sun 7s ease-in-out infinite alternate;}
   .weather-scene .rain,.weather-scene .snow {animation:pencil-drops 1.7s linear infinite;}
   .weather-scene .snow {animation-duration:3.1s;}
   .weather-day:nth-child(2) .weather-scene use {animation-delay:-2s;}
   .weather-reading .mercury {animation:pencil-thermometer 5s ease-in-out infinite alternate;transform-box:fill-box;transform-origin:bottom;}
 }
-@keyframes pencil-cloud {to {translate:2.8px -.6px;}}
+@keyframes pencil-cloud {
+  from {transform:translate(-6px,1px);}
+  to {transform:translate(6px,-1.5px);}
+}
 @keyframes pencil-sun {from {rotate:-4deg;} to {rotate:4deg;}}
 @keyframes pencil-drops {0% {translate:1px -2px;opacity:.25;} 45% {opacity:1;} 100% {translate:-1px 4px;opacity:.15;}}
 @keyframes pencil-thermometer {to {scale:1 .94;}}
@@ -202,4 +223,5 @@ main .agenda {
   .weather-margin,.agenda #fika {position:static;max-width:300px;}
   .weather-paper {break-inside:avoid;}
   .weather-paper * {animation:none!important;}
+  .unit-note {display:none;}
 }

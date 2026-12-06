@@ -9,9 +9,9 @@
 <link rel="icon" href="assets/pines.svg" type="image/svg+xml">
 <link rel="preload" href="assets/fonts/book.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="style.css?v=3">
-<link rel="stylesheet" href="agenda.css?v=5">
+<link rel="stylesheet" href="agenda.css?v=6">
 <script type="module" src="agenda.js?v=5"></script>
-<script type="module" src="forecast.js"></script>
+<script type="module" src="forecast.js?v=2"></script>
 <script src="field-guide.js?v=3" defer></script>
 <script type="module" src="cabin-scenes.js?v=2"></script>
 </head>
@@ -164,12 +164,12 @@
           </li>
           <li class="deal">
             <div class="card-shadow" aria-hidden="true"></div>
-            <button type="button" class="card-body" aria-label="The Painter, Paint with Rescue Goats" aria-controls="outing-5">
+            <button type="button" class="card-body" aria-label="The Mirrors, the Emerson Kaleidoscope" aria-controls="outing-5">
               <span class="card-turn">
                 <span class="tarot-back" aria-hidden="true"><span class="back-emblem"></span></span>
                 <span class="tarot-face"><span class="arcana" aria-hidden="true">II</span>
-                  <img src="assets/painting-with-goats.webp" loading="lazy" alt="Participants holding their paintings outside the barn with a white rescue goat." width="400" height="340">
-                  <span class="card-title">The Painter</span>
+                  <img src="https://emersonresort.com/wp-content/uploads/2025/03/kaleidoshow.jpg" loading="lazy" alt="A field of mirrored colors inside the Emerson Kaleidoscope." width="400" height="340">
+                  <span class="card-title">The Mirrors</span>
                 </span>
               </span>
             </button>
@@ -206,12 +206,12 @@
           <p>Browse new and used books over coffee at 65 Partition Street.</p><p class="outing-meta">Saugerties · Village center</p>
         </article>
         <article class="outing-detail" id="outing-5">
-          <h3><a href="https://www.frederickfarmgoats.com/service-page/art-with-heart-paint-with-rescue-goats">Paint with Rescue Goats</a></h3>
-          <p>Paint alongside the rescue herd at Frederick Farm. Materials included.</p><p class="outing-meta">Napanoch · 2 hours · $55 each</p>
+          <h3><a href="https://emersonresort.com/kaleidoscope/location-hours/">The Emerson Kaleidoscope</a></h3>
+          <p>Sit at the foot of a sixty-foot silo and look up. The mirrors take it from there.</p><p class="outing-meta">Mount Tremper · Sat. 10 a.m.–5 p.m. · $5</p>
         </article>
         <article class="outing-detail" id="outing-6">
           <h3><a href="https://historicalsocietyofwoodstock.org/event/annual-holiday-market-fair-december-12-13/">Holiday Market Fair</a></h3>
-          <p>Crafts, books, and hot cider at Eames House, 20 Comeau Drive.</p><p class="outing-meta">Woodstock · Dec. 12–13 · Free entry</p>
+          <p>Crafts, books, and hot cider at Eames House, 20 Comeau Drive.</p><p class="outing-meta">Woodstock · Sat., Dec. 12 · Free entry</p>
         </article>
       </div>
     </div>
@@ -221,7 +221,7 @@
   <div class="fika-margin"><aside class="gloss" id="fika" aria-labelledby="fika-word"><details class="note-slip"><summary><h3 id="fika-word" lang="sv">fika</h3></summary><div class="note-definition"><span class="word-kind">noun &amp; verb · Swedish</span>
   <p>A pause for coffee and company, often with something sweet. A cinnamon bun between friends will do.</p></div></details></aside></div>
   <aside class="weather-margin" aria-labelledby="weather-title"><div class="weather-paper">
-    <h2 id="weather-title">Saugerties skies</h2><p class="weather-key">December · high / low °F</p>
+    <h2 id="weather-title">Saugerties skies</h2><p class="weather-key">December · high / low <span id="weather-unit">°F</span></p>
     <svg class="sketchbook" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" width="0" height="0">
   <defs>
     <g id="sky-sun"><path class="sun-wash" d="M36 20c7-2 14 3 15 10s-4 13-12 14c-8 1-14-5-14-12s4-11 11-12Z"/><path d="M27 36c1 5 5 8 11 8m6-24c5 2 8 7 8 12M37 8l1 7m12-4-4 6m14 3-7 4m10 8-8-1m4 13-7-5m-5 15-3-7m-9 9 1-8m-14 5 4-7m-14-1 8-5m-12-8 9-1m-6-12 8 4m0-13 5 8"/></g>
@@ -234,11 +234,11 @@
     <g id="glass-thermometer"><path d="M7 29V6c0-5 6-5 6 0l-.4 23a6 6 0 1 1-5.6 0Z"/><path d="m16 7 5-.4m-5 6 3 .2m-3 6 5-.3m-5 6 3 .2" class="pencil"/><path d="M9 31c4-1 5 5 1 6-4 1-5-5-1-6Z" class="mercury-bulb"/></g>
   </defs>
 </svg>
-    <ol class="weather-days">
+    <ol class="weather-days" id="weather-days">
       <li class="weather-day" data-sky="rain">
         <time datetime="2026-12-11">Friday <span>11</span></time>
         <svg class="weather-scene" viewBox="0 0 86 70" aria-hidden="true">
-          <use class="sun" href="#sky-sun"/><use class="wisps" href="#sky-streak"/><use class="cloud" href="#sky-cloud"/>
+          <use class="sun" href="#sky-sun"/><g class="cloud-drift"><use class="wisps" href="#sky-streak"/><use class="cloud" href="#sky-cloud"/></g>
           <use class="rain" href="#sky-rain"/><use class="snow" href="#sky-snow"/><use class="lightning" href="#sky-lightning"/><use href="#hills"/>
         </svg>
         <div class="weather-reading"><svg viewBox="0 0 24 41" aria-hidden="true"><use href="#glass-thermometer"/><path class="mercury" d="M10 33V14.5"/></svg>
@@ -248,7 +248,7 @@
       <li class="weather-day" data-sky="fair">
         <time datetime="2026-12-12">Saturday <span>12</span></time>
         <svg class="weather-scene" viewBox="0 0 86 70" aria-hidden="true">
-          <use class="sun" href="#sky-sun"/><use class="wisps" href="#sky-streak"/><use class="cloud" href="#sky-cloud"/>
+          <use class="sun" href="#sky-sun"/><g class="cloud-drift"><use class="wisps" href="#sky-streak"/><use class="cloud" href="#sky-cloud"/></g>
           <use class="rain" href="#sky-rain"/><use class="snow" href="#sky-snow"/><use class="lightning" href="#sky-lightning"/><use href="#hills"/>
         </svg>
         <div class="weather-reading"><svg viewBox="0 0 24 41" aria-hidden="true"><use href="#glass-thermometer"/><path class="mercury" d="M10 33V13.8"/></svg>
@@ -258,7 +258,7 @@
       <li class="weather-day" data-sky="wisps">
         <time datetime="2026-12-13">Sunday <span>13</span></time>
         <svg class="weather-scene" viewBox="0 0 86 70" aria-hidden="true">
-          <use class="sun" href="#sky-sun"/><use class="wisps" href="#sky-streak"/><use class="cloud" href="#sky-cloud"/>
+          <use class="sun" href="#sky-sun"/><g class="cloud-drift"><use class="wisps" href="#sky-streak"/><use class="cloud" href="#sky-cloud"/></g>
           <use class="rain" href="#sky-rain"/><use class="snow" href="#sky-snow"/><use class="lightning" href="#sky-lightning"/><use href="#hills"/>
         </svg>
         <div class="weather-reading"><svg viewBox="0 0 24 41" aria-hidden="true"><use href="#glass-thermometer"/><path class="mercury" d="M10 33V11.9"/></svg>
@@ -267,7 +267,9 @@
       </li>
     </ol>
     <p class="weather-source"><span>Dec 6 forecast</span> · <a href="https://www.timeanddate.com/weather/@7161868/ext">Timeanddate</a></p>
-  </div></aside>
+  </div>
+    <button class="unit-note" type="button" aria-controls="weather-days" hidden>Switch to Celsius</button>
+  </aside>
   <div class="agenda-desk">
     <div class="agenda-leaf page">
       <h2 id="agenda-title" lang="la">Agenda</h2>
@@ -277,7 +279,7 @@
 
       <div class="agenda-entry"><h3>Tread</h3><p>The goats know the woods. We shall follow.</p></div>
       <div class="agenda-entry"><h3>Supper</h3><p>Break bread, rig rituals, allow alliterations, board the games.</p></div>
-      <div class="agenda-entry"><h3>Nostos</h3><p>Strip the beds. Peel a clementine for the driver. Take the long story home to Cambridge and finish it in somebody’s driveway.</p></div>
+      <div class="agenda-entry"><h3>Nostos</h3><p>Sunday morning, strip the beds. Peel a clementine for the driver. Take the long story home to Cambridge and finish it in somebody’s driveway.</p></div>
     </div>
     <div class="press-body" aria-hidden="true">
       <object class="portable-model" data="assets/typewriter.svg?v=3" type="image/svg+xml" tabindex="-1" aria-hidden="true"></object>
@@ -302,7 +304,7 @@
 <li><label><input type="checkbox"> <span>The universal wavefunction</span></label></li>
 </ul>
 
-<p class="signoff">As always, we look forward to hearing from us,<br> whether in verse or prose.</p><p class="hand-signature">Nico</p><details class="colophon"><summary>Colophon</summary><div id="credit-list"><p><a href="https://commons.wikimedia.org/wiki/File:Saugerties_Light.jpg">Saugerties Lighthouse through the reeds</a> · petitebettie · <a href="https://creativecommons.org/licenses/by-sa/4.0">CC BY-SA 4.0</a>.</p><p>Hoyt Field’s community photo gallery, photographed by the <a href="https://www.cambridgema.gov/cdd/projects/parks/hoytfield">City of Cambridge</a>.</p><p><a href="https://commons.wikimedia.org/wiki/File:Boulevard_Diner.jpg">The Boulevard Diner’s neon lights at night</a> · Elizabeth B. Thomsen · <a href="https://creativecommons.org/licenses/by-sa/4.0">CC BY-SA 4.0</a>.</p><p><a href="https://commons.wikimedia.org/wiki/File:Stockbridge-Mass_Pike_View.jpg">The Massachusetts Turnpike at Stockbridge</a> · ToddC4176 · <a href="https://creativecommons.org/licenses/by-sa/3.0">CC BY-SA 3.0</a>.</p><p><a href="https://commons.wikimedia.org/wiki/File:Saugerties_Lighthouse_2017.jpg">The Hudson River at Saugerties Lighthouse</a> · Antony-22 · <a href="https://creativecommons.org/licenses/by-sa/4.0">CC BY-SA 4.0</a>.</p><p>Location photographs resized and cropped. House photographs from <a href="https://www.airbnb.com/rooms/1798082943100451067">the listing’s photo album</a>. The opening plate is Asher Brown Durand’s <a href="https://www.nga.gov/artworks/72881-pastoral-landscape">Pastoral Landscape</a> (1861), National Gallery of Art, public domain. The evening woodcut is an original digital illustration.</p><p>The <a href="https://atlas.perseus.tufts.edu/dictionaries/entry/urn%3Acite2%3Ascaife-viewer%3Adictionaries.v1%3Alsj-n71075/">nóstos entry in Liddell–Scott–Jones</a> supplies the sense of homecoming. Other lexical notes drawn from <a href="https://www.greek-language.gr/digitalResources/ancient_greek/tools/liddell-scott/search.html?lq=καιρός">Liddell–Scott</a>, <a href="https://plato.stanford.edu/entries/epicurus/">Stanford Encyclopedia of Philosophy</a>, <a href="https://www.visitdenmark.com/denmark/things-do/traditions-lifestyle/hygge">VisitDenmark</a>, <a href="https://visitsweden.com/what-to-do/food-drink/swedish-kitchen/all-about-swedish-fika/">Visit Sweden</a>, and <a href="https://www.visitnorway.com/things-to-do/outdoor-activities/friluftsliv/">Visit Norway</a>.</p><p>Outing photographs from <a href="https://www.scenichudson.org/explore-the-valley/scenic-hudson-parks/falling-waters-preserve/">John Halpern for Scenic Hudson</a>, the <a href="https://www.saugertieslighthouse.com/trail">Saugerties Lighthouse Conservancy</a>, <a href="https://www.frederickfarmgoats.com/service-page/adventure-hike-with-the-herd">Frederick Farm’s hiking</a> and <a href="https://www.frederickfarmgoats.com/service-page/art-with-heart-paint-with-rescue-goats">painting galleries</a>, <a href="https://bookshop.org/shop/inquiringminds">Inquiring Minds’ Bookshop storefront</a>, and the <a href="https://historicalsocietyofwoodstock.org/event/annual-holiday-market-fair-december-12-13/">Historical Society of Woodstock</a>. Goat outing prices come from the farm. The table is an original digital illustration. Cork texture by <a href="https://ambientcg.com/view?id=Cork001">ambientCG</a>, CC0.</p><p>Name notes from the <a href="https://www.yorkshiremuseum.org.uk/wp-content/uploads/sites/4/2026/03/Roman-York-Meet-the-People-of-the-Empire-Teachers-Exhibition-Pack.pdf">Yorkshire Museum’s account of the yew-tree name</a> and the <a href="https://neolatinlexicon.org/adumbratio-old/">Neo-Latin Lexicon</a>. The note on ubuntu draws on <a href="https://www.justice.gov.za/trc/report/execsum.htm">South Africa’s Truth and Reconciliation Commission</a>.</p><p>Cartography from <a href="https://basemap.nationalmap.gov/arcgis/rest/services/USGSTopo/MapServer">USGS, The National Map</a>. Road geometry © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>, routed with <a href="https://project-osrm.org/">OSRM</a>. Friday’s times are estimates.</p></div></details></div></section>
+<p class="signoff">As always, we look forward to hearing from us,<br> whether in verse or prose.</p><p class="hand-signature">Nico</p><details class="colophon"><summary>Colophon</summary><div id="credit-list"><p><a href="https://commons.wikimedia.org/wiki/File:Saugerties_Light.jpg">Saugerties Lighthouse through the reeds</a> · petitebettie · <a href="https://creativecommons.org/licenses/by-sa/4.0">CC BY-SA 4.0</a>.</p><p>Hoyt Field’s community photo gallery, photographed by the <a href="https://www.cambridgema.gov/cdd/projects/parks/hoytfield">City of Cambridge</a>.</p><p><a href="https://commons.wikimedia.org/wiki/File:Boulevard_Diner.jpg">The Boulevard Diner’s neon lights at night</a> · Elizabeth B. Thomsen · <a href="https://creativecommons.org/licenses/by-sa/4.0">CC BY-SA 4.0</a>.</p><p><a href="https://commons.wikimedia.org/wiki/File:Stockbridge-Mass_Pike_View.jpg">The Massachusetts Turnpike at Stockbridge</a> · ToddC4176 · <a href="https://creativecommons.org/licenses/by-sa/3.0">CC BY-SA 3.0</a>.</p><p><a href="https://commons.wikimedia.org/wiki/File:Saugerties_Lighthouse_2017.jpg">The Hudson River at Saugerties Lighthouse</a> · Antony-22 · <a href="https://creativecommons.org/licenses/by-sa/4.0">CC BY-SA 4.0</a>.</p><p>Location photographs resized and cropped. House photographs from <a href="https://www.airbnb.com/rooms/1798082943100451067">the listing’s photo album</a>. The opening plate is Asher Brown Durand’s <a href="https://www.nga.gov/artworks/72881-pastoral-landscape">Pastoral Landscape</a> (1861), National Gallery of Art, public domain. The evening woodcut is an original digital illustration.</p><p>The <a href="https://atlas.perseus.tufts.edu/dictionaries/entry/urn%3Acite2%3Ascaife-viewer%3Adictionaries.v1%3Alsj-n71075/">nóstos entry in Liddell–Scott–Jones</a> supplies the sense of homecoming. Other lexical notes drawn from <a href="https://www.greek-language.gr/digitalResources/ancient_greek/tools/liddell-scott/search.html?lq=καιρός">Liddell–Scott</a>, <a href="https://plato.stanford.edu/entries/epicurus/">Stanford Encyclopedia of Philosophy</a>, <a href="https://www.visitdenmark.com/denmark/things-do/traditions-lifestyle/hygge">VisitDenmark</a>, <a href="https://visitsweden.com/what-to-do/food-drink/swedish-kitchen/all-about-swedish-fika/">Visit Sweden</a>, and <a href="https://www.visitnorway.com/things-to-do/outdoor-activities/friluftsliv/">Visit Norway</a>.</p><p>Outing photographs from <a href="https://www.scenichudson.org/explore-the-valley/scenic-hudson-parks/falling-waters-preserve/">John Halpern for Scenic Hudson</a>, the <a href="https://www.saugertieslighthouse.com/trail">Saugerties Lighthouse Conservancy</a>, <a href="https://www.frederickfarmgoats.com/service-page/adventure-hike-with-the-herd">Frederick Farm’s herd hike</a>, <a href="https://emersonresort.com/kaleidoscope/the-kaleidoshow/">the Emerson’s Kaleidoshow</a>, <a href="https://bookshop.org/shop/inquiringminds">Inquiring Minds’ Bookshop storefront</a>, and the <a href="https://historicalsocietyofwoodstock.org/event/annual-holiday-market-fair-december-12-13/">Historical Society of Woodstock</a>. Goat outing prices come from the farm. The table is an original digital illustration. Cork texture by <a href="https://ambientcg.com/view?id=Cork001">ambientCG</a>, CC0.</p><p>Name notes from the <a href="https://www.yorkshiremuseum.org.uk/wp-content/uploads/sites/4/2026/03/Roman-York-Meet-the-People-of-the-Empire-Teachers-Exhibition-Pack.pdf">Yorkshire Museum’s account of the yew-tree name</a> and the <a href="https://neolatinlexicon.org/adumbratio-old/">Neo-Latin Lexicon</a>. The note on ubuntu draws on <a href="https://www.justice.gov.za/trc/report/execsum.htm">South Africa’s Truth and Reconciliation Commission</a>.</p><p>Cartography from <a href="https://basemap.nationalmap.gov/arcgis/rest/services/USGSTopo/MapServer">USGS, The National Map</a>. Road geometry © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>, routed with <a href="https://project-osrm.org/">OSRM</a>. Friday’s times are estimates.</p></div></details></div></section>
 </main>
 
 </body></html>
