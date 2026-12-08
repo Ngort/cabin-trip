@@ -80,7 +80,21 @@
   content:""; position:absolute; inset:0; pointer-events:none;
   background:radial-gradient(#181a154a .55px,transparent .85px) 0 0 / 3px 3px;
 }
-.press-running .agenda-entry.pending .scrap { visibility:hidden; }
+.agenda-entry.pending .scrap { visibility:hidden; }
+@media screen and (prefers-reduced-motion:no-preference) {
+  .agenda-entry:not(.pending) .scrap i {
+    animation:scrap-land 390ms steps(1,end) var(--delay) backwards;
+  }
+}
+/* The paper moves inside a stationary slot so the cursor can still aim at each letter. */
+@keyframes scrap-land {
+  0% { opacity:0; transform:translate(var(--from-x),-.8em) rotate(var(--from-angle)); }
+  16% { opacity:1; transform:translate(var(--from-x),-.65em) rotate(var(--from-angle)); }
+  40% { transform:translate(calc(var(--from-x) * .45),-.38em) rotate(calc(var(--from-angle) * .52)); }
+  62% { transform:translate(.05em,.07em) rotate(5deg); }
+  83% { transform:translateX(-.02em) rotate(-2deg); }
+  100% { transform:none; }
+}
 .press-running .agenda-entry.pending p { clip-path:inset(50%); }
 .press-running .agenda-entry.assembling p { clip-path:polygon(0 0,100% 0,100% var(--line-top,0px),var(--ink-x,0px) var(--line-top,0px),var(--ink-x,0px) var(--line-bottom,0px),0 var(--line-bottom,0px)); }
 @media (max-width:680px) {

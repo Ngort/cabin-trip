@@ -16,6 +16,7 @@ function accessibleCopy(text) {
   return copy;
 }
 const entries = Array.from(section.querySelectorAll('.agenda-entry'), (entry, row) => {
+  entry.classList.add('pending');
   const heading = entry.querySelector('h3');
   const title = heading.textContent;
   heading.replaceChildren(accessibleCopy(title));
@@ -28,6 +29,9 @@ const entries = Array.from(section.querySelectorAll('.agenda-entry'), (entry, ro
     style.setProperty('--cut', cuts[index % cuts.length]);
     style.setProperty('--tilt', ((index * 7 % 13) - 6) + 'deg');
     style.setProperty('--baseline', ((index * 3 % 7) - 3) * .023 + 'em');
+    style.setProperty('--from-x', (col % 2 ? .5 : -.7) + 'em');
+    style.setProperty('--from-angle', (col % 2 ? 21 : -24) + 'deg');
+    style.setProperty('--delay', (col * 48 + index % 3 * 13) + 'ms');
     const clipping = document.createElement('i');
     clipping.textContent = letter;
     scrap.append(clipping);
@@ -112,7 +116,6 @@ function render() {
     const count = Math.max(0, Math.floor(step) - item.scraps.length);
     item.entry.classList.toggle('pending', progress === 0);
     item.entry.classList.toggle('assembling', progress > 0 && progress < 1);
-    item.scraps.forEach((scrap, j) => { scrap.style.visibility = step >= j + 1 ? '' : 'hidden'; });
     printed += count;
     if (!running || progress === 0) continue;
     if (progress === 1) {
@@ -126,7 +129,8 @@ function render() {
     item.note.style.setProperty('--ink-x', x + 'px');
     item.note.style.setProperty('--line-top', g.y + 'px');
     item.note.style.setProperty('--line-bottom', (g.bottom + 1) + 'px');
-    bite = step < item.scraps.length ? item.top + (item.noteTop - item.top) * step / item.scraps.length : item.noteTop + g.bottom + 1;
+    // Expose the full heading while its clippings land, even if scrolling pauses.
+    bite = step < item.scraps.length ? item.noteTop : item.noteTop + g.bottom + 1;
     head = item.noteLeft + (count ? (g.x + g.right) / 2 : g.x);
     if (count && item.text[count - 1] !== ' ') {
       strike = Math.sin(Math.PI * (step % 1));
