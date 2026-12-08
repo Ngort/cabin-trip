@@ -265,6 +265,14 @@ const paperObserver = new IntersectionObserver(entries => {
 }, {threshold:.16});
 document.querySelectorAll('.gloss,.definition,.packing-page').forEach(page => paperObserver.observe(page));
 
+const herdObserver = new IntersectionObserver(entries => {
+  for (const entry of entries) {
+    if (entry.intersectionRatio >= .25) entry.target.classList.add('crossing');
+    else if (!entry.isIntersecting) entry.target.classList.remove('crossing');
+  }
+}, {threshold:[0,.25]});
+herdObserver.observe(document.querySelector('.herd-crossing'));
+
 const pinsObserver = new IntersectionObserver(entries => {
   for (const entry of entries) {
     if (!entry.isIntersecting) continue;

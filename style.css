@@ -146,6 +146,47 @@ nav a{text-decoration:none;font-size:15px}nav a:hover,nav a[aria-current]{text-d
   .cork-board{grid-template-columns:repeat(2,minmax(0,1fr));padding:24px 8%;gap:22px 9%}.wall-pin{width:9px;height:9px;left:calc(50% - 4px)}
 }
 .eboracum{position:relative;background:#29251f;color:#f1e5cf}
+.herd-crossing {
+  position:relative; overflow:hidden; pointer-events:none;
+  --goat-size:clamp(58px,7vw,94px); --crossing-time:9s;
+  height:calc(var(--goat-size) + 24px);
+  background:linear-gradient(#29251f, var(--ambient));
+}
+.goat {
+  position:absolute; left:var(--rest); bottom:var(--level);
+  width:calc(var(--goat-size) * var(--scale)); aspect-ratio:1;
+  /* Four columns of walk frames. The third row faces right. */
+  background:var(--sheet) 0% 66.666667% / 400% 400% no-repeat;
+  image-rendering:pixelated;
+}
+.goat:nth-child(1) {
+  --sheet:url(assets/goats/bergschaf-laufanimation-m.png);
+  --rest:72%; --level:12px; --scale:1; --start:0s; --stride:.56s;
+}
+.goat:nth-child(2) {
+  --sheet:url(assets/goats/braun-bergschaf-laufanimation-f.png);
+  --rest:51%; --level:19px; --scale:.88; --start:.85s; --stride:.49s;
+}
+.goat:nth-child(3) {
+  --sheet:url(assets/goats/braun-bergschaf-laufanimation-m.png);
+  --rest:32%; --level:5px; --scale:.97; --start:1.55s; --stride:.53s;
+}
+.goat:nth-child(4) {
+  --sheet:url(assets/goats/bergschaf-laufanimation-f.png);
+  --rest:10%; --level:12px; --scale:.74; --start:2.85s; --stride:.42s;
+}
+@media screen and (prefers-reduced-motion:no-preference) {
+  .js .goat {left:0; transform:translateX(-100%)}
+  .herd-crossing.crossing .goat {
+    animation:goat-cross var(--crossing-time) linear var(--start) both,
+      goat-walk var(--stride) steps(4,jump-none) var(--start) 24;
+  }
+}
+@media (max-width:680px) {
+  .herd-crossing {--crossing-time:5.8s}
+}
+@keyframes goat-cross {from{transform:translateX(-100%)} to{transform:translateX(100vw)}}
+@keyframes goat-walk {from{background-position-x:0%} to{background-position-x:100%}}
 .old-bookmark{position:absolute;top:0}
 .reading-room{margin:auto;max-width:1440px;padding:48px 4%}
 .reading-head{max-width:1180px;width:100%;margin:0 auto 22px;display:flex;align-items:baseline;gap:clamp(20px,5vw,80px)}
