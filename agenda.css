@@ -99,12 +99,12 @@
 /* The two notes sit on the desk. Only the carriage feeds the paper. */
 main .agenda {
   display:grid; grid-template-columns:clamp(150px,15vw,218px) minmax(0,1fr) clamp(195px,17vw,248px);
-  grid-template-areas:"fika desk sky"; align-items:start; gap:clamp(12px,1.6vw,28px);
+  grid-template-areas:"gloss desk sky"; align-items:start; gap:clamp(12px,1.6vw,28px);
   max-width:1600px; padding-inline:clamp(12px,2vw,34px);
 }
 .agenda-desk { grid-area:desk; width:100%; }
-.fika-margin { grid-area:fika; align-self:stretch; }
-.agenda #fika {
+.agenda-margin { grid-area:gloss; align-self:stretch; }
+.agenda .agenda-margin .gloss {
   position:sticky; top:clamp(calc(var(--header) + 12px),30vh,240px); left:auto;
   width:100%; transform:rotate(-1.5deg); animation:none;
 }
@@ -203,10 +203,10 @@ main .agenda {
 .stop .supper-options p {font-size:17px; line-height:1.4; margin-top:10px;}
 @media(max-width:1099px) {
   main .agenda {grid-template-columns:32px minmax(0,1fr) clamp(182px,22vw,210px); padding-inline:7px; gap:12px;}
-  .agenda #fika {transform:none;}
+  .agenda .agenda-margin .gloss {transform:none;}
 }
 @media(max-width:700px) {
-  main .agenda {grid-template-columns:32px minmax(0,1fr);grid-template-areas:"fika sky" "fika desk"; gap:23px 5px;}
+  main .agenda {grid-template-columns:32px minmax(0,1fr);grid-template-areas:"gloss sky" "gloss desk"; gap:23px 5px;}
   .weather-margin {position:static; width:min(100%,440px); justify-self:end; padding:0 7px;}
   .weather-days {display:grid; grid-template-columns:repeat(3,minmax(0,1fr));}
   .weather-day {display:flex; flex-direction:column;align-items:flex-start; padding:7px 4px 0; border-top:1px solid #6f695e65;}
@@ -222,7 +222,7 @@ main .agenda {
 }
 @media print {
   main .agenda {display:block;}
-  .weather-margin,.agenda #fika {position:static;max-width:300px;}
+  .weather-margin,.agenda .agenda-margin .gloss {position:static;max-width:300px;}
   .weather-paper {break-inside:avoid;}
   .weather-paper * {animation:none!important;}
   .unit-note {display:none;}

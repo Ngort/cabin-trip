@@ -255,7 +255,7 @@ main .gloss {
 .eboracum .reading-room {padding-left:var(--note-rail)}
 .eboracum .air {left:var(--note-edge);top:min(105svh,16%);--rest-angle:-1.6deg}
 main .agenda {padding-left:var(--note-rail)}
-.agenda #fika {left:var(--note-edge);top:calc(clamp(64px,8vw,130px) + var(--rise-position,220px));--rest-angle:-1.5deg}
+.agenda .agenda-margin .gloss {left:var(--note-edge);top:calc(clamp(64px,8vw,130px) + var(--rise-position,220px));--rest-angle:-1.5deg}
 .packing {max-width:1300px;margin:auto;padding-right:var(--note-rail)}
 .packing .gloss {right:var(--note-edge);top:62%;--rest-angle:1deg}
 @media (max-width:1099px) {
@@ -265,7 +265,7 @@ main .agenda {padding-left:var(--note-rail)}
   .gloss summary h3 {font-size:17px;line-height:1.05;letter-spacing:0}
   .note-definition {position:absolute;top:0;right:calc(100% + 3px);width:min(245px,72vw);padding:17px;background:#f3eddf;box-shadow:1px 4px 13px #271e154d;border:1px solid #94877166}
   .gloss:has([open]) {z-index:10}
-  .air .note-definition,#fika .note-definition {right:auto;left:calc(100% + 3px)}
+  .air .note-definition,.agenda-margin .note-definition {right:auto;left:calc(100% + 3px)}
   .gloss .word-kind {margin-top:0}
   .eboracum .reading-room {padding-left:var(--note-rail)}
   .journey .stops {padding-inline:0}
@@ -277,6 +277,6 @@ main .agenda {padding-left:var(--note-rail)}
   .journey {padding-right:3.5%}
   .journey .stops {padding-right:calc(var(--note-width) + var(--note-gap))}
   .house-wall {padding-right:var(--note-rail)}
-  .agenda #fika {top:calc(36px + var(--rise-position,200px))}
+  .agenda .agenda-margin .gloss {top:calc(36px + var(--rise-position,200px))}
   .packing {padding-right:var(--note-rail)}
 }
