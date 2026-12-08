@@ -88,7 +88,7 @@ nav a{text-decoration:none;font-size:15px}nav a:hover,nav a[aria-current]{text-d
 .ink-link,.dictionary-source{font-size:15px;display:inline-block;margin-top:16px}
 .js .stop.future{transform:perspective(1000px) rotateY(-4deg) translateY(7px)}
 .stop-leaf .gloss{width:84%;margin:-2px 3% 0 auto;--rest-angle:1.5deg}
-.stop-leaf .nostos{margin:0 auto clamp(65px,13vh,150px) 3%;--rest-angle:-1.3deg;background:#f0e8d8}
+.arrival-leaf .gloss{margin:0 auto clamp(65px,13vh,150px) 3%;--rest-angle:-1.3deg;background:#f0e8d8}
 .type-strike{animation:strike .001s step-end backwards}@keyframes strike{from{opacity:0}to{opacity:1}}
 .agenda-leaf{background:#f5eddb;transform:rotate(-.4deg);--rest-angle:-.4deg;box-shadow:1px 2px 0 #cabda7,2px 4px 0 #e7dac1,3px 9px 14px #130e0c44}
 .evening-print{max-width:450px;transform:rotate(-1deg);margin:27px 0 1px;border:5px solid #f9f0de;box-shadow:0 1px 3px #33281855}
@@ -108,7 +108,7 @@ nav a{text-decoration:none;font-size:15px}nav a:hover,nav a[aria-current]{text-d
 @media(max-width:680px){
 :root{--header:54px}.masthead{padding:0 4%;gap:5px}.brand{font-size:18px;gap:4px}.brand img{width:24px}nav{gap:clamp(7px,2.5vw,15px)}nav a{font-size:13px}
 .invitation,.agenda,.lexicon{display:block;padding:36px 6% 54px}.invitation{padding-top:8px}.letter,.agenda-leaf,.packing-page{padding:27px 23px}.letter h2{font-size:35px}.letter p:not(.eyebrow){font-size:23px;line-height:1.46}
-.gloss{width:84%;max-width:320px;padding:18px}.pastoral-note,.air{margin:17px 0 0 auto}.gloss h3{font-size:31px}.gloss p{font-size:16px}
+.gloss{width:84%;max-width:320px;padding:18px}.invitation .gloss,.air{margin:17px 0 0 auto}.gloss h3{font-size:31px}.gloss p{font-size:16px}
 .journey{display:block;padding:10px 3.5% 36px}.atlas{top:var(--header);z-index:5;margin:0 auto;box-shadow:0 5px 10px #49352555}
 .atlas-head{padding:3px 10px}.atlas-head b{font-size:23px}.atlas-head span{font-size:10px}
 .map-surface{width:100%;aspect-ratio:auto;height:clamp(115px,21svh,205px);overflow:hidden}.map-surface object{position:absolute;left:0;top:50%;height:auto;aspect-ratio:8/5;transform:translateY(-50%)}
@@ -246,10 +246,10 @@ main .gloss {
 .margin-photo {width:100%;height:auto;aspect-ratio:2.46;object-fit:cover;margin-top:12px;display:block}
 .gloss summary:focus-visible {outline:2px solid #906d40;outline-offset:3px}
 .invitation {display:block;padding-right:var(--note-rail)}
-.invitation .pastoral-note {right:var(--note-edge);top:26%;--rest-angle:1.4deg}
+.invitation .gloss {right:var(--note-edge);top:26%;--rest-angle:1.4deg}
 .journey {padding-right:var(--note-rail);grid-template-columns:minmax(0,1.18fr) minmax(0,1fr);gap:3%}
 .stop-leaf .gloss {width:var(--note-width);margin:0;left:calc(100% + var(--note-gap));top:12%;--rest-angle:-1deg}
-.stop-leaf .nostos {top:-22px;--rest-angle:1.5deg}
+.arrival-leaf .gloss {top:-22px;--rest-angle:1.5deg}
 .house-wall {padding-right:var(--note-rail)}
 .house-wall .hygge {right:var(--note-edge);top:25%;--rest-angle:1.5deg}
 .eboracum .reading-room {padding-left:var(--note-rail)}
@@ -257,7 +257,7 @@ main .gloss {
 main .agenda {padding-left:var(--note-rail)}
 .agenda #fika {left:var(--note-edge);top:calc(clamp(64px,8vw,130px) + var(--rise-position,220px));--rest-angle:-1.5deg}
 .packing {max-width:1300px;margin:auto;padding-right:var(--note-rail)}
-.packing #ubuntu {right:var(--note-edge);top:62%;--rest-angle:1deg}
+.packing .gloss {right:var(--note-edge);top:62%;--rest-angle:1deg}
 @media (max-width:1099px) {
   :root {--note-width:32px;--note-gap:9px;--note-edge:5px}
   main .gloss {padding:0;transform:none;animation:none;max-width:none}
@@ -270,7 +270,7 @@ main .agenda {padding-left:var(--note-rail)}
   .eboracum .reading-room {padding-left:var(--note-rail)}
   .journey .stops {padding-inline:0}
   .packing {padding-right:calc(var(--note-rail) + 28px)}
-  .packing #ubuntu {top:68%}
+  .packing .gloss {top:68%}
 }
 @media(max-width:680px) {
   .invitation {padding-right:var(--note-rail)}
