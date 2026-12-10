@@ -394,9 +394,14 @@ button.derby-name:disabled { opacity:1; cursor:default; }
   </div>
 </dialog>
 <script>
-// Mean time between exponential strides. Each stride averages 1/32 of a track.
-// The penultimate finish (the only finish for one snail) targets 30 seconds.
-const strideMs = [0, 866, 992, 879, 822, 786];
+// Mean time per stride for fields of one through five. Calibrated against the
+// penultimate finish with both the distance feedback and random incidents on.
+const strideMs = [0, 867, 995, 993, 987, 979];
+const paceInterval = 500;
+// At five percentage points behind the pack center, an ordinary stride runs
+// about 2.2x faster. The limits keep even the widest gap visibly raceable.
+const gapGain = 16;
+const maxPace = 2.6;
 
 function exponential(mean) {
   return -Math.log1p(-Math.random()) * mean;
@@ -410,22 +415,39 @@ function drawPath(mean) {
     time += exponential(mean);
     path.push({time, distance});
   }
-  return {path, finish:time, phases:[{mode:'', start:0, end:time, movement:0, rate:1}]};
+  // path uses the snail's ordinary movement clock. paces maps race time to
+  // that clock. phases records unsplit incidents for the badges and audio.
+  return {path, movement:0, finish:Infinity, paces:[],
+    phases:[{mode:'', start:0, end:Infinity, rate:1}]};
 }
 
 function phaseAt(runner, time) {
   return runner.phases.find(phase => time < phase.end) || runner.phases.at(-1);
 }
 
-function positionAt(runner, time, phase = phaseAt(runner, time)) {
-  if (time >= runner.finish) return 1;
-  const movement = phase.movement + (time - phase.start) * phase.rate;
-  const next = runner.path.findIndex(step => step.time > movement);
-  if (next < 0) return 1;
-  const from = runner.path[next - 1], to = runner.path[next];
+// Find the last checkpoint at or before the requested clock time.
+function checkpoint(points, time) {
+  let lo = 0, hi = points.length;
+  while (lo + 1 < hi) {
+    const mid = (lo + hi) >>> 1;
+    if (points[mid].time <= time) lo = mid;
+    else hi = mid;
+  }
+  return lo;
+}
+
+function distanceAt(runner, movement) {
+  const index = checkpoint(runner.path, movement);
+  const from = runner.path[index], to = runner.path[index + 1];
+  if (!to) return 1;
   const fraction = Math.max(0, ((movement - from.time) / (to.time - from.time) - .18) / .82);
-  const eased = fraction * fraction * (3 - 2 * fraction);
-  return from.distance + (to.distance - from.distance) * eased;
+  return from.distance + (to.distance - from.distance) * fraction * fraction * (3 - 2 * fraction);
+}
+
+function positionAt(runner, time) {
+  if (time >= runner.finish) return 1;
+  const pace = runner.paces[checkpoint(runner.paces, time)];
+  return distanceAt(runner, pace.movement + (time - pace.time) * pace.rate);
 }
 
 function applyIncident(runner, time, rank) {
@@ -434,17 +456,12 @@ function applyIncident(runner, time, rank) {
   const sleep = .14;
   const boost = .05 + .50 * rank;
   if (roll >= confused + sleep + boost) return;
-  const tail = runner.phases.at(-1);
-  const remaining = tail.end - time;
-  // A nap and an instant boost both need four seconds of ordinary movement
-  // left on the track for the full two-second double-speed run.
-  if (roll >= confused && remaining < 4000) return;
-  let movement = tail.movement + time - tail.start;
-  tail.end = time;
+  // Leave enough movement for the full boost, even at maximum catch-up pace.
+  if (roll >= confused && runner.path.at(-1).time - runner.movement <= 4000 * maxPace) return;
+  runner.phases.at(-1).end = time;
   function append(mode, duration, rate) {
-    runner.phases.push({mode, start:time, end:time + duration, movement, rate});
+    runner.phases.push({mode, start:time, end:time + duration, rate});
     time += duration;
-    movement += duration * rate;
   }
   if (roll < confused) {
     append('confused', 3000, 0);
@@ -452,31 +469,55 @@ function applyIncident(runner, time, rank) {
     if (roll < confused + sleep) append('sleep', 5000, 0);
     append('boost', 2000, 2);
   }
-  append('', runner.path.at(-1).time - movement, 1);
-  runner.finish = time;
+  append('', Infinity, 1);
 }
 
 function planField(count) {
   const runners = Array.from({length:count}, () => drawPath(strideMs[count]));
   const checks = [];
-  for (const runner of runners) {
-    // Leave more than seven seconds between this snail's checks, so a
-    // previous sleep and its full boost have ended before the next roll.
+  for (let lane = 0; lane < count; lane++) {
     for (const start of [4000, 16000]) {
-      checks.push({runner, time:start + 4000 * Math.random()});
+      checks.push({lane, time:start + 4000 * Math.random()});
     }
   }
-  for (const {runner, time} of checks.sort((a, b) => a.time - b.time)) {
-    if (time >= runner.finish) continue;
-    const here = positionAt(runner, time);
-    let ahead = 0;
-    for (const other of runners) {
-      if (runner === other) continue;
-      const there = positionAt(other, time);
-      ahead += there === here ? .5 : Number(there > here);
+  checks.sort((a, b) => a.time - b.time);
+  let checkIndex = 0, time = 0, unfinished = count;
+  while (unfinished) {
+    const distances = runners.map(r => distanceAt(r, r.movement));
+    const center = distances.reduce((a, b) => a + b, 0) / count;
+    while (checkIndex < checks.length && checks[checkIndex].time <= time) {
+      const {lane} = checks[checkIndex++];
+      if (Number.isFinite(runners[lane].finish)) continue;
+      let ahead = 0;
+      for (let i = 0; i < count; i++) {
+        if (i === lane) continue;
+        ahead += distances[i] === distances[lane] ? .5 : Number(distances[i] > distances[lane]);
+      }
+      applyIncident(runners[lane], time, count === 1 ? .5 : ahead / (count - 1));
     }
-    // Zero is the leader. One is last. Ties share the midpoint of their ranks.
-    applyIncident(runner, time, count === 1 ? .5 : ahead / (count - 1));
+    // Split exactly at incident boundaries so sleep and boost durations are
+    // independent of drawing speed or the frequency of pace updates.
+    const phases = runners.map(r => phaseAt(r, time));
+    const nextTime = Math.min(time + paceInterval, checks[checkIndex]?.time ?? Infinity,
+      ...phases.map(p => p.end > time ? p.end : Infinity));
+    for (let i = 0; i < count; i++) {
+      const runner = runners[i];
+      if (Number.isFinite(runner.finish)) continue;
+      const gap = center - distances[i];
+      const pace = Math.max(.32, Math.min(maxPace, Math.exp(gapGain * gap)));
+      const rate = phases[i].rate * pace;
+      runner.paces.push({time, movement:runner.movement, rate});
+      const end = runner.path.at(-1).time;
+      if (rate > 0 && runner.movement + (nextTime - time) * rate >= end) {
+        runner.finish = time + (end - runner.movement) / rate;
+        runner.phases.at(-1).end = runner.finish;
+        runner.movement = end;
+        unfinished--;
+      } else {
+        runner.movement += (nextTime - time) * rate;
+      }
+    }
+    time = nextTime;
   }
   return runners;
 }
@@ -600,7 +641,8 @@ const rooms = [
   {id:'main-queen', name:'Downstairs queen', detail:'1 queen · Desk'},
   {id:'main-bunks', name:'Downstairs bunk room', detail:'1 bunk with a double lower bed + 1 twin'},
   {id:'upstairs-bunks', name:'Game-room bunks', detail:'2 twin bunk sets · Upstairs'},
-  {id:'upstairs-queen', name:'Upstairs queen', detail:'1 queen · Desk'},
+  {id:'upstairs-queen', name:'Upstairs queen', detail:'1 queen · Desk',
+    photo:'https://media.vrbo.com/lodging/96000000/95390000/95382200/95382191/996e4627.jpg?impolicy=resizecrop&ra=fit&rw=297'},
   {id:'terrace', name:'Terrace suite', detail:'1 bed · Sitting area and private deck'}
 ];
 const storageKey = 'cabin-2026-bedroom-draft-v1';
@@ -672,6 +714,7 @@ function bedroomDraft(derby, newRace) {
       const photo = document.createElement('img');
       photo.alt = '';
       photo.loading = 'lazy';
+      photo.addEventListener('error', () => photo.remove(), {once:true});
       photo.src = room.photo;
       button.prepend(photo);
     }
@@ -861,7 +904,7 @@ function updateRace(elapsed) {
       if (mode) runner.lane.setAttribute('aria-label', runner.name + ', ' + {confused:'confused',sleep:'sleeping',boost:'double speed'}[mode]);
       else runner.lane.removeAttribute('aria-label');
     }
-    const position = positionAt(runner, time, phase);
+    const position = positionAt(runner, time);
     runner.track.style.setProperty('--distance', position * 100 + '%');
     if (done && !runner.result.textContent) {
       const place = finishOrder.indexOf(runner);

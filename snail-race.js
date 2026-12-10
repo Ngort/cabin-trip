@@ -1,7 +1,7 @@
-import { bedroomDraft } from './bedroom-draft.js?v=5';
+import { bedroomDraft } from './bedroom-draft.js?v=6';
 
 import { derbySounds } from './derby-sounds.js?v=1';
-import { planField, phaseAt, positionAt } from './derby-course.js?v=1';
+import { planField, phaseAt, positionAt } from './derby-course.js?v=2';
 
 const derby = document.getElementById('snail-derby');
 const lanes = derby.querySelector('.derby-lanes');
@@ -140,7 +140,7 @@ function updateRace(elapsed) {
       if (mode) runner.lane.setAttribute('aria-label', runner.name + ', ' + {confused:'confused',sleep:'sleeping',boost:'double speed'}[mode]);
       else runner.lane.removeAttribute('aria-label');
     }
-    const position = positionAt(runner, time, phase);
+    const position = positionAt(runner, time);
     runner.track.style.setProperty('--distance', position * 100 + '%');
     if (done && !runner.result.textContent) {
       const place = finishOrder.indexOf(runner);

@@ -3,7 +3,8 @@ const rooms = [
   {id:'main-queen', name:'Downstairs queen', detail:'1 queen · Desk'},
   {id:'main-bunks', name:'Downstairs bunk room', detail:'1 bunk with a double lower bed + 1 twin'},
   {id:'upstairs-bunks', name:'Game-room bunks', detail:'2 twin bunk sets · Upstairs'},
-  {id:'upstairs-queen', name:'Upstairs queen', detail:'1 queen · Desk'},
+  {id:'upstairs-queen', name:'Upstairs queen', detail:'1 queen · Desk',
+    photo:'https://media.vrbo.com/lodging/96000000/95390000/95382200/95382191/996e4627.jpg?impolicy=resizecrop&ra=fit&rw=297'},
   {id:'terrace', name:'Terrace suite', detail:'1 bed · Sitting area and private deck'}
 ];
 const storageKey = 'cabin-2026-bedroom-draft-v1';
@@ -75,6 +76,7 @@ export function bedroomDraft(derby, newRace) {
       const photo = document.createElement('img');
       photo.alt = '';
       photo.loading = 'lazy';
+      photo.addEventListener('error', () => photo.remove(), {once:true});
       photo.src = room.photo;
       button.prepend(photo);
     }
