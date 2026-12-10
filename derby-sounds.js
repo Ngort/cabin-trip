@@ -1,12 +1,13 @@
 // Original pulse and triangle-wave effects. All cue times use the race clock.
 export function derbySounds() {
+  const effectGain = 10 ** (6 / 20);
   let context, volume, session, arrivals;
   const voices = new Set();
   const arrivalVoices = new Set();
 
   function mute(muted) {
     if (!volume) return;
-    volume.gain.setTargetAtTime(muted ? 0 : 1, context.currentTime, .008);
+    volume.gain.setTargetAtTime(muted ? 0 : effectGain, context.currentTime, .008);
   }
 
   function finish() {
@@ -79,7 +80,17 @@ export function derbySounds() {
       if (!context) {
         context = new Audio();
         volume = context.createGain();
-        volume.connect(context.destination);
+        // Leave headroom for the music when several snails sound together.
+        // Individual cues stay in the linear region at their full level.
+        const peaks = context.createWaveShaper();
+        peaks.curve = Float32Array.from({length:2049}, (_, i) => {
+          const x = i / 1024 - 1;
+          const excess = Math.abs(x) - .5;
+          if (excess <= 0) return x;
+          return Math.sign(x) * (.5 + .27 * (1 - Math.exp(-excess / .27)));
+        });
+        volume.connect(peaks);
+        peaks.connect(context.destination);
       }
       const bus = context.createGain();
       session = bus;
@@ -87,7 +98,7 @@ export function derbySounds() {
       arrivals = context.createGain();
       arrivals.connect(volume);
       volume.gain.cancelScheduledValues(context.currentTime);
-      volume.gain.value = muted ? 0 : 1;
+      volume.gain.value = muted ? 0 : effectGain;
       // Resume inside the Start gesture. Account for device wake-up latency.
       context.resume().then(() => {
         if (session !== bus) return;
