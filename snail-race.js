@@ -1,6 +1,6 @@
-import { bedroomDraft } from './bedroom-draft.js?v=6';
+import { bedroomDraft } from './bedroom-draft.js?v=7';
 
-import { derbySounds } from './derby-sounds.js?v=1';
+import { derbySounds } from './derby-sounds.js?v=2';
 import { planField, phaseAt, positionAt } from './derby-course.js?v=2';
 
 const derby = document.getElementById('snail-derby');
@@ -9,6 +9,7 @@ const call = derby.querySelector('.derby-call');
 const clock = derby.querySelector('.derby-clock');
 const action = derby.querySelector('.derby-go');
 const skip = derby.querySelector('.derby-skip');
+const choose = derby.querySelector('.derby-choose');
 const saved = derby.querySelector('.derby-saved');
 const music = derby.querySelector('.derby-music');
 const sound = derby.querySelector('.derby-sound');
@@ -106,7 +107,7 @@ function enterRace({name, slot}, plan) {
   const lane = document.createElement('li');
   lane.className = 'derby-lane';
   lane.innerHTML = '<div class="derby-runner"><button type="button" class="derby-name"></button><input class="derby-edit" aria-label="Snail name" maxlength="40" hidden><small class="derby-place"></small></div>' +
-    '<div class="derby-track" aria-hidden="true"><i class="derby-trail"></i><i class="derby-snail"><span class="derby-effect"></span></i></div>';
+    '<div class="derby-track" aria-hidden="true"><i class="derby-trail"></i><i class="derby-snail"><b class="derby-rank"></b><span class="derby-effect"></span></i></div>';
   const remove = document.createElement('button');
   remove.type = 'button';
   remove.className = 'derby-delete';
@@ -121,6 +122,31 @@ function enterRace({name, slot}, plan) {
     track:lane.querySelector('.derby-track'), result:lane.querySelector('.derby-place'), effect:lane.querySelector('.derby-effect')};
 }
 
+function throwConfetti() {
+  const layer = document.createElement('div');
+  layer.className = 'derby-confetti';
+  layer.setAttribute('aria-hidden', 'true');
+  const course = lanes.parentNode;
+  const width = course.clientWidth, height = course.clientHeight;
+  for (let i = 0; i < 48; i++) {
+    const piece = document.createElement('i');
+    const left = i % 2 === 0;
+    const x = (left ? 1 : -1) * width * (.05 + Math.random() * .85);
+    const up = height * (.25 + Math.random() * .60);
+    piece.style.background = colors[i % colors.length];
+    piece.style.left = (left ? 2 : 98) + '%';
+    piece.style.setProperty('--rise', -up + 'px');
+    piece.style.setProperty('--reach', x * .62 + 'px');
+    piece.style.setProperty('--land', x + 'px');
+    piece.style.setProperty('--spin', (Math.random() - .5) * 690 + 'deg');
+    piece.style.setProperty('--delay', Math.random() * 140 + 'ms');
+    piece.style.setProperty('--scatter', (2 + Math.random() * 96) + '%');
+    layer.append(piece);
+  }
+  course.append(layer);
+  setTimeout(() => layer.remove(), 2000);
+}
+
 function cutoffTime() {
   return finishOrder[Math.max(0, finishOrder.length - 2)].finish;
 }
@@ -128,12 +154,13 @@ function cutoffTime() {
 function updateRace(elapsed) {
   const cutoff = cutoffTime();
   const time = Math.min(cutoff, Math.max(0, elapsed));
+  const finished = time >= cutoff;
   let leader;
   let furthest = -1;
   for (const runner of field) {
     const done = time >= runner.finish;
     const phase = phaseAt(runner, time);
-    const mode = done || elapsed < 0 ? '' : phase.mode;
+    const mode = done || finished || elapsed < 0 ? '' : phase.mode;
     if (runner.lane.dataset.effect !== mode) {
       runner.lane.dataset.effect = mode;
       runner.effect.textContent = {confused:'?', sleep:'Zzz', boost:'!'}[mode] || '';
@@ -142,10 +169,12 @@ function updateRace(elapsed) {
     }
     const position = positionAt(runner, time);
     runner.track.style.setProperty('--distance', position * 100 + '%');
-    if (done && !runner.result.textContent) {
+    if ((done || finished) && !runner.result.textContent) {
       const place = finishOrder.indexOf(runner);
-      runner.result.textContent = places[place] + ' · ' + (runner.finish / 1000).toFixed(2) + ' s';
-      runner.lane.classList.add('derby-finished');
+      runner.lane.querySelector('.derby-rank').textContent = places[place];
+      runner.result.textContent = done ? (runner.finish / 1000).toFixed(2) + ' s' : 'On course';
+      runner.lane.setAttribute('aria-label', runner.name + ', ' + places[place] + ', ' + runner.result.textContent);
+      if (done) runner.lane.classList.add('derby-finished');
       if (place === 0) runner.lane.classList.add('derby-winner');
     }
     if (position > furthest) {
@@ -154,7 +183,6 @@ function updateRace(elapsed) {
     }
   }
   const first = finishOrder[0];
-  const finished = time >= cutoff;
   const stamp = (time / 1000).toFixed(1) + ' s';
   if (clock.textContent !== stamp) clock.textContent = stamp;
   let message = 'At the starting line…';
@@ -165,9 +193,13 @@ function updateRace(elapsed) {
   derby.classList.toggle('derby-running', elapsed >= 0 && !finished);
   if (finished) {
     startTime = null;
-    effects.stop();
+    effects.finish();
     music.pause();
-    draft.begin(finishOrder.map(({name, finish}) => ({name, finish:finish <= cutoff ? finish : null})));
+    draft.record(finishOrder.map(({name, finish}) => ({name, finish:finish <= cutoff ? finish : null})));
+    skip.hidden = sound.hidden = true;
+    choose.hidden = false;
+    throwConfetti();
+    choose.focus({preventScroll:true});
   }
   return finished;
 }
@@ -190,6 +222,8 @@ function lineUp() {
   elapsedAtPause = 0;
   music.pause();
   music.currentTime = 0;
+  choose.hidden = true;
+  derby.querySelector('.derby-confetti')?.remove();
   draft.showCourse();
   finishEdit();
   field = planField(roster.length).map((plan, i) => enterRace(roster[i], plan));
@@ -214,7 +248,8 @@ export function openDerby(trigger) {
   opener = trigger;
   derby.showModal();
   if (field === null) lineUp();
-  if (!action.hidden) action.focus({preventScroll:true});
+  if (!choose.hidden && !choose.closest('[hidden]')) choose.focus({preventScroll:true});
+  else if (!action.hidden) action.focus({preventScroll:true});
 }
 
 function playMusic() {
@@ -243,8 +278,10 @@ action.addEventListener('click', () => {
 skip.addEventListener('click', () => {
   if (startTime === null) return;
   stopTicker();
+  effects.stop();
   updateRace(cutoffTime());
 });
+choose.addEventListener('click', () => draft.showSaved());
 saved.addEventListener('click', () => { finishEdit(); draft.showSaved(); });
 sound.addEventListener('click', () => {
   music.muted = !music.muted;

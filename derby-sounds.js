@@ -1,14 +1,15 @@
 // Original pulse and triangle-wave effects. All cue times use the race clock.
 export function derbySounds() {
-  let context, volume, session;
+  let context, volume, session, arrivals;
   const voices = new Set();
+  const arrivalVoices = new Set();
 
   function mute(muted) {
     if (!volume) return;
     volume.gain.setTargetAtTime(muted ? 0 : 1, context.currentTime, .008);
   }
 
-  function stop() {
+  function finish() {
     if (!session) return;
     session.disconnect();
     for (const source of voices) source.stop();
@@ -16,7 +17,16 @@ export function derbySounds() {
     session = null;
   }
 
-  function tone(start, length, wave, pitches, level, cutoff, rasp = false) {
+  function stop() {
+    finish();
+    if (!arrivals) return;
+    arrivals.disconnect();
+    for (const source of arrivalVoices) source.stop();
+    arrivalVoices.clear();
+    arrivals = null;
+  }
+
+  function tone(start, length, wave, pitches, level, cutoff, rasp = false, output = session, group = voices) {
     const end = Math.min(start + length, cutoff);
     if (end - start < .018) return;
     const oscillator = context.createOscillator();
@@ -46,14 +56,14 @@ export function derbySounds() {
       track(flutter, start, end, [depth]);
     }
     filter.connect(envelope);
-    envelope.connect(session);
-    track(oscillator, start, end, [filter, envelope]);
+    envelope.connect(output);
+    track(oscillator, start, end, [filter, envelope], group);
   }
 
-  function track(source, start, end, nodes) {
-    voices.add(source);
+  function track(source, start, end, nodes, group = voices) {
+    group.add(source);
     source.onended = () => {
-      voices.delete(source);
+      group.delete(source);
       source.disconnect();
       nodes.forEach(node => node.disconnect());
     };
@@ -74,6 +84,8 @@ export function derbySounds() {
       const bus = context.createGain();
       session = bus;
       bus.connect(volume);
+      arrivals = context.createGain();
+      arrivals.connect(volume);
       volume.gain.cancelScheduledValues(context.currentTime);
       volume.gain.value = muted ? 0 : 1;
       // Resume inside the Start gesture. Account for device wake-up latency.
@@ -85,6 +97,16 @@ export function derbySounds() {
         const cutoff = origin + cutoffMs / 1000;
         if (cutoff <= now) return;
         bus.gain.setValueAtTime(0, cutoff);
+        // Each actual crossing gets a short, soft confirmation tick. The
+        // final tick can decay just past cutoff while status sounds stop.
+        for (const runner of field) {
+          if (!Number.isFinite(runner.finish) || runner.finish < elapsed || runner.finish > cutoffMs) continue;
+          const crossing = origin + runner.finish / 1000;
+          tone(crossing, .095, 'sine', [[0,850],[.35,660],[1,570]], .13,
+            crossing + .11, false, arrivals, arrivalVoices);
+          tone(crossing, .027, 'triangle', [[0,1710],[1,1230]], .042,
+            crossing + .11, false, arrivals, arrivalVoices);
+        }
         for (const runner of field) {
           for (const phase of runner.phases) {
             const at = origin + phase.start / 1000;
@@ -109,5 +131,5 @@ export function derbySounds() {
       }).catch(() => {}); // Visual markers stay available on silent devices.
     } catch { /* An unavailable audio device must not interrupt the race. */ }
   }
-  return {start, stop, mute};
+  return {start, stop, finish, mute};
 }

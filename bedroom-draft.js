@@ -109,14 +109,12 @@ export function bedroomDraft(derby, newRace) {
     showSaved() {
       if (!state) return;
       render();
-      turn.focus({preventScroll:true});
-    },
-    begin(order) {
-      state = {order, picks:[]};
-      save();
-      render();
       derby.scrollTop = 0;
       turn.focus({preventScroll:true});
+    },
+    record(order) {
+      state = {order, picks:[]};
+      save();
     },
     showCourse() {
       panel.hidden = true;
