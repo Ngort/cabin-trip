@@ -1,0 +1,66 @@
+"""Bundle the derby for its direct link and offline HTML download."""
+import base64
+import re
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+def read(name):
+    return (ROOT / name).read_text()
+
+
+def data_url(path, mime):
+    content = base64.b64encode((ROOT / path).read_bytes()).decode()
+    return f"data:{mime};base64,{content}"
+
+
+def standalone_script(filename):
+    return re.sub(r"^import .*?;\n", "", read(filename), flags=re.MULTILINE).replace("export function ", "function ")
+
+
+def build():
+    dialog = re.search(r'<dialog id="snail-derby".*?</dialog>', read("index.html"), re.DOTALL).group()
+    styles = read("snail-race.css")
+    for path in ("assets/grain.png", "assets/derby-snails.png"):
+        styles = styles.replace(path, data_url(path, "image/png"))
+    fonts = []
+    licenses = []
+    for family, filename in (("Book", "book"), ("Typewriter", "typewriter")):
+        url = data_url(f"assets/fonts/{filename}.woff2", "font/woff2")
+        fonts.append(f'@font-face{{font-family:{family};src:url({url}) format("woff2");font-display:swap}}')
+        licenses.append(read(f"assets/fonts/{filename}-license.txt"))
+    scripts = "\n".join(standalone_script(name) for name in ("bedroom-draft.js", "snail-race.js"))
+    # Pack any local room photographs used in the draft alongside the sprites.
+    for image in (ROOT / "assets" / "bedrooms").glob("*.webp"):
+        scripts = scripts.replace(image.relative_to(ROOT).as_posix(), data_url(image.relative_to(ROOT), "image/webp"))
+    base_styles = """
+*{box-sizing:border-box}
+:root{--book:Book,Georgia,serif;--mono:Typewriter,"Courier New",monospace}
+body{background:#233f32;color:#243f32;font:18px/1.5 var(--book);margin:0}
+h2,h3,p{margin:0;font-weight:400}
+.derby-cover{min-height:100vh;display:grid;place-content:center;justify-items:center;gap:18px;text-align:center;color:#f4eed9}
+.derby-cover h1{font:55px/1 var(--book);margin:0}
+.derby-cover button{font:16px var(--mono);padding:12px 22px;border:1px solid #f4eed9;cursor:pointer;color:inherit;background:none}
+"""
+    content = f"""<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>The Snail Derby</title>
+<!-- Generated with tools/build-derby.py. Snail sprites adapted from Kenney’s Platformer Art Deluxe, CC0. -->
+<script type="text/plain" id="font-licenses">{chr(10).join(licenses)}</script>
+<style>{''.join(fonts)}{base_styles}{styles}</style></head><body>
+<main class="derby-cover"><h1>The Snail Derby</h1><button id="open-derby" type="button">Open the derby</button></main>
+{dialog}
+<script>
+{scripts}
+const entry = document.getElementById('open-derby');
+entry.addEventListener('click', () => openDerby(entry));
+openDerby(entry);
+</script>
+</body></html>
+"""
+    (ROOT / "snail-derby.html").write_text(content)
+
+
+if __name__ == "__main__":
+    build()

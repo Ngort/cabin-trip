@@ -69,6 +69,11 @@
   background-image: url(assets/grain.png);
   background-blend-mode: soft-light;
 }
+button.scrap {
+  appearance:none; padding:0; border:0; border-radius:0; background:none; cursor:pointer;
+  font-size:inherit; line-height:inherit; letter-spacing:inherit;
+}
+button.scrap:focus-visible { outline:2px solid #762e2c; outline-offset:3px; }
 .stock-0 { --stock:#762e2c; --pigment:#fff2d5; font-family:Georgia,serif; font-weight:bold; }
 .stock-1 { --stock:#e9d8af; --pigment:#262824; font-family:var(--book); }
 .stock-2 { --stock:#2c483d; --pigment:#fff2c8; font-family:"Arial Narrow",Arial,sans-serif; font-weight:bold; }

@@ -1,0 +1,118 @@
+html:has(#snail-derby[open]) { overflow:hidden; }
+#snail-derby {
+  --derby-ink:#243f32;
+  --derby-rule:#9d9f82;
+  --snail-width:clamp(36px,6vw,57px);
+  --finish-gutter:12px;
+  width:min(760px,calc(100% - 24px)); max-width:none; max-height:calc(100dvh - 24px);
+  margin:auto; padding:7px; overflow:auto; overscroll-behavior:contain;
+  color:var(--derby-ink); border:1px solid #263d2f;
+  background:#f4eed9 url(assets/grain.png); background-blend-mode:soft-light;
+  box-shadow:0 18px 75px #121b16a6;
+}
+#snail-derby::backdrop { background:#17251ed9; }
+.derby-card { border:3px double var(--derby-ink); padding:clamp(14px,3vw,30px); }
+.derby-heading { position:relative; padding-right:34px; }
+.derby-meet,.derby-course-head {
+  font:12px/1.2 var(--mono); text-transform:uppercase; letter-spacing:.09em;
+}
+.derby-heading h2 { margin:7px 0 17px; font:clamp(40px,7vw,78px)/.98 var(--book); letter-spacing:-.055em; }
+.derby-heading em { font-family:Georgia,serif; font-size:.89em; font-weight:400; }
+.derby-close {
+  position:absolute; right:-9px; top:-9px; height:44px; width:44px;
+  border:0; background:transparent; color:inherit; font:29px/1 Georgia,serif; cursor:pointer;
+}
+#snail-derby button:focus-visible { outline:2px solid #9d3f41; outline-offset:2px; }
+.derby-course { border-top:3px double var(--derby-ink); border-bottom:3px double var(--derby-ink); }
+.derby-course-head { display:flex; justify-content:space-between; padding:10px 0 7px; font-size:10px; }
+.derby-lanes { position:relative; list-style:none; margin:0; padding:0; }
+.derby-lanes::after {
+  content:""; position:absolute; z-index:0; inset:0 calc(var(--finish-gutter) - 6px) 0 auto; width:6px;
+  background:repeating-conic-gradient(#4a5549 0 25%,#f6f1e1 0 50%) 0 0 / 6px 6px;
+}
+.derby-lane {
+  --silk:#9d3f41;
+  display:grid; grid-template-columns:clamp(80px,19%,130px) 1fr; align-items:stretch;
+  min-height:clamp(49px,8vh,67px); border-top:1px solid var(--derby-rule);
+}
+.derby-lane:nth-child(2) { --silk:#325c82; }
+.derby-lane:nth-child(3) { --silk:#b3672f; }
+.derby-lane:nth-child(4) { --silk:#326c55; }
+.derby-lane:nth-child(5) { --silk:#795080; }
+.derby-lane:nth-child(odd) { background:#ad9f7110; }
+.derby-runner { align-self:center; padding:5px 2px 5px 9px; border-left:3px solid var(--silk); }
+.derby-name { display:block; font:clamp(18px,3vw,25px)/1.1 var(--book); }
+.derby-place { display:block; font:clamp(10px,1.4vw,12px)/1.35 var(--mono); white-space:nowrap; }
+.derby-winner { background:#c8ad4e32 !important; }
+.derby-track {
+  position:relative; margin-left:calc(var(--snail-width) + 3px); margin-right:var(--finish-gutter);
+  border-left:1px dotted #72826a75;
+}
+.derby-track::before {
+  content:""; position:absolute; left:0; right:0; bottom:19%; height:4px;
+  border-bottom:1px solid #83907370;
+  background:repeating-linear-gradient(to right,#83907370 0 1px,transparent 1px 10%);
+}
+.derby-trail {
+  position:absolute; left:0; bottom:19%; height:2px; width:var(--distance,0%); background:var(--silk); opacity:.46;
+}
+.derby-snail {
+  position:absolute; z-index:1; left:var(--distance,0%); bottom:19%;
+  width:var(--snail-width); aspect-ratio:57 / 31; transform:translateX(-100%);
+  background:url(assets/derby-snails.png) no-repeat 0 var(--sprite-row) / 200% 500%;
+}
+@media (prefers-reduced-motion:no-preference) {
+  .derby-running .derby-lane:not(.derby-finished) .derby-snail { animation:derby-crawl .62s step-end infinite; }
+  .derby-lane:nth-child(even) .derby-snail { animation-delay:-.23s; }
+  @keyframes derby-crawl { 50% { background-position-x:100%; } }
+}
+.derby-footer { display:flex; justify-content:space-between; align-items:center; gap:10px; padding-top:14px; }
+.derby-call { font:clamp(21px,3vw,28px)/1.1 var(--book); }
+.derby-clock { font:12px/1.5 var(--mono); margin-top:3px; }
+.derby-action {
+  flex:none; padding:10px 14px; min-height:42px; border:1px solid var(--derby-ink);
+  background:var(--derby-ink); color:#faf2da; font:14px/1 var(--mono); cursor:pointer;
+}
+.derby-action:hover { background:#395544; }
+.derby-download { display:block; width:fit-content; margin:12px 0 0 auto; font:12px/1.4 var(--mono); color:#425748; }
+#snail-derby [hidden] { display:none; }
+.derby-draft {
+  display:grid; grid-template-columns:minmax(145px, .85fr) minmax(0, 2fr);
+  gap:16px 24px; padding-top:15px; border-top:3px double var(--derby-ink);
+}
+.derby-draft h3 { margin-bottom:10px; font:clamp(22px,3.5vw,30px)/1.1 var(--book); }
+.derby-order { margin:0; padding-left:1.6em; }
+.derby-order li { padding:7px 0; border-bottom:1px solid #a8a68c88; }
+.derby-order li::marker { font:15px var(--mono); color:#636a56; }
+.derby-order li[aria-current] .derby-standing-name { text-decoration:underline; text-underline-offset:3px; }
+.derby-standing-name { font:21px/1.15 var(--book); }
+.derby-order small,.derby-room small,.derby-claim { display:block; font:12px/1.35 var(--mono); }
+.derby-order small { margin-top:2px; }
+.derby-rooms { display:grid; gap:5px; list-style:none; padding:0; margin:0; }
+.derby-room {
+  display:flex; align-items:stretch; gap:10px; width:100%; padding:4px 7px 4px 4px;
+  border:1px solid #a19f83; background:#fcf8eb; color:var(--derby-ink); text-align:left; cursor:pointer;
+}
+.derby-room:not(:disabled):hover { border-color:var(--derby-ink); background:#e9eddd; }
+.derby-room:disabled { cursor:default; background:#e1ddc9; color:#525744; }
+.derby-room-label { align-self:center; padding:3px 0; }
+.derby-room b { display:block; font:21px/1.1 var(--book); }
+.derby-room small { margin-top:3px; }
+.derby-claim:not(:empty) { margin-top:3px; font-weight:bold; }
+.derby-room img { flex:none; width:clamp(82px,11vw,108px); height:71px; object-fit:cover; }
+.derby-tour,.derby-undo { font:13px/1.4 var(--mono); text-underline-offset:3px; }
+.derby-tour { display:inline-block; margin-top:8px; }
+.derby-draft-actions { grid-column:1/-1; display:flex; align-items:center; justify-content:flex-end; gap:15px; }
+.derby-undo { background:transparent; border:0; padding:6px; color:inherit; text-decoration:underline; cursor:pointer; }
+@media (max-width:570px) {
+  .derby-draft { grid-template-columns:1fr; gap:15px; }
+  .derby-order { padding-left:1.3em; columns:2; column-gap:25px; }
+  .derby-order li { break-inside:avoid; padding:3px 0; }
+  .derby-standing-name { font-size:18px; }
+}
+@media (max-width:450px) {
+  .derby-card { padding:12px 9px; }
+  .derby-footer { align-items:center; }
+  .derby-runner { padding-left:5px; }
+  .derby-action { padding-inline:9px; font-size:12px; }
+}

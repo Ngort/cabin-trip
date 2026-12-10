@@ -1,3 +1,5 @@
+import { openDerby } from './snail-race.js';
+
 // A scrap keeps its cut and its final registration when the reader returns to the page.
 const section = document.querySelector('#agenda');
 const desk = section.querySelector('.agenda-desk');
@@ -22,8 +24,18 @@ const entries = Array.from(section.querySelectorAll('.agenda-entry'), (entry, ro
   heading.replaceChildren(accessibleCopy(title));
   Array.from(title).forEach((letter, col) => {
     const index = row * 7 + col;
-    const scrap = document.createElement('span');
-    scrap.setAttribute('aria-hidden', 'true');
+    const opensDerby = letter === heading.dataset.raceLetter;
+    const scrap = document.createElement(opensDerby ? 'button' : 'span');
+    if (opensDerby) {
+      heading.setAttribute('aria-label', title);
+      scrap.type = 'button';
+      scrap.setAttribute('aria-label', 'Open the snail derby');
+      scrap.setAttribute('aria-haspopup', 'dialog');
+      scrap.setAttribute('aria-controls', 'snail-derby');
+      scrap.addEventListener('click', () => openDerby(scrap));
+    } else {
+      scrap.setAttribute('aria-hidden', 'true');
+    }
     scrap.className = 'scrap stock-' + ((row + col * 5 + Math.floor(col / 3)) % 6);
     const style = scrap.style;
     style.setProperty('--cut', cuts[index % cuts.length]);
