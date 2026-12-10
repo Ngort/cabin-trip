@@ -4,7 +4,9 @@ const derby = document.getElementById('snail-derby');
 const lanes = derby.querySelector('.derby-lanes');
 const call = derby.querySelector('.derby-call');
 const clock = derby.querySelector('.derby-clock');
-const action = derby.querySelector('.derby-action');
+const action = derby.querySelector('.derby-go');
+const music = derby.querySelector('.derby-music');
+const sound = derby.querySelector('.derby-sound');
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 const names = ['Selena', 'Rico', 'Juliardo', 'Tyler', 'Emily'];
 const places = ['1st', '2nd', '3rd', '4th', '5th'];
@@ -13,14 +15,14 @@ const places = ['1st', '2nd', '3rd', '4th', '5th'];
 // For five starters, P(T_fourth <= t) = 5 F(t)^4 - 4 F(t)^5.
 // Integrating its survival function gives 36.7544639 mean step intervals.
 const meanStepMs = 30000 / 36.7544639;
-const lineupMs = 1500;
 let field = [];
 let finishOrder = [];
-let startTime = 0;
+let startTime = null;
+let elapsedAtPause = 0;
 let frame = 0;
 let reducedTimer = 0;
 let opener;
-const draft = bedroomDraft(derby, names, startRace);
+const draft = bedroomDraft(derby, names, lineUp);
 
 function exponential(mean) {
   return -Math.log1p(-Math.random()) * mean;
@@ -86,13 +88,15 @@ function updateRace(elapsed) {
   if (call.textContent !== message) call.textContent = message;
   derby.classList.toggle('derby-running', elapsed >= 0 && !finished);
   if (finished) {
+    startTime = null;
+    music.pause();
     draft.begin(finishOrder.map(({name, finish}) => ({name, finish})));
   }
   return finished;
 }
 
 function tick(now) {
-  if (!derby.open) return;
+  if (!derby.open || startTime === null) return;
   if (updateRace(now - startTime)) return;
   if (reducedMotion.matches) reducedTimer = setTimeout(() => tick(performance.now()), 1000);
   else frame = requestAnimationFrame(tick);
@@ -103,35 +107,76 @@ function stopTicker() {
   clearTimeout(reducedTimer);
 }
 
-function startRace() {
+function lineUp() {
   stopTicker();
+  startTime = null;
+  elapsedAtPause = 0;
+  music.pause();
+  music.currentTime = 0;
   draft.clear();
   field = names.map(enterRace);
   finishOrder = [...field].sort((a, b) => a.finish - b.finish);
   lanes.replaceChildren(...field.map(runner => runner.lane));
-  startTime = performance.now() + lineupMs;
-  tick(performance.now());
+  action.textContent = 'Start race';
+  sound.hidden = true;
+  updateRace(-1);
 }
 
 export function openDerby(trigger) {
   opener = trigger;
   derby.showModal();
   if (draft.restore()) return;
-  if (field.length) tick(performance.now());
-  else startRace();
+  if (!field.length) lineUp();
+  action.focus({preventScroll:true});
 }
 
-action.addEventListener('click', () => {
-  stopTicker();
-  updateRace(finishOrder[finishOrder.length - 1].finish);
+function playMusic() {
+  music.play().catch(() => {
+    if (startTime !== null) sound.textContent = 'Play music';
+  });
+}
+
+action.addEventListener('click', event => {
+  if (startTime === null) {
+    startTime = performance.now() - elapsedAtPause;
+    action.textContent = 'Skip to results';
+    sound.textContent = music.muted ? 'Unmute music' : 'Mute music';
+    sound.hidden = false;
+    playMusic();
+    tick(performance.now());
+  } else if (event.detail < 2) {
+    stopTicker();
+    updateRace(finishOrder[finishOrder.length - 1].finish);
+  }
+});
+sound.addEventListener('click', () => {
+  if (music.paused) {
+    music.muted = false;
+    playMusic();
+  } else {
+    music.muted = !music.muted;
+  }
+  sound.textContent = music.muted ? 'Unmute music' : 'Mute music';
 });
 derby.querySelector('.derby-close').addEventListener('click', () => derby.close());
-derby.addEventListener('close', () => {
+function pauseRace() {
   stopTicker();
+  music.pause();
+  if (startTime === null) return;
+  elapsedAtPause = performance.now() - startTime;
+  startTime = null;
+  action.textContent = 'Resume race';
+  call.textContent = 'Race paused';
+  sound.hidden = true;
+  derby.classList.remove('derby-running');
+}
+derby.addEventListener('close', () => {
+  pauseRace();
   opener?.focus({preventScroll:true});
 });
+window.addEventListener('pagehide', pauseRace);
 reducedMotion.addEventListener('change', () => {
-  if (derby.open && !draft.visible()) {
+  if (derby.open && startTime !== null) {
     stopTicker();
     tick(performance.now());
   }

@@ -323,7 +323,11 @@
     </div>
     <div class="derby-footer">
       <div><p class="derby-call" role="status"></p><p class="derby-clock" aria-hidden="true"></p></div>
-      <button class="derby-action" type="button">Skip to results</button>
+      <div class="derby-controls">
+        <button class="derby-action derby-go" type="button">Start race</button>
+        <button class="derby-sound" type="button" hidden>Mute music</button>
+      </div>
+      <audio class="derby-music" preload="none" loop src="assets/final-countdown.mp3"></audio>
     </div>
     <section class="derby-draft" aria-label="Bedroom draft" hidden>
       <div class="derby-standings">
@@ -340,7 +344,6 @@
         <button type="button" class="derby-action derby-replay">Race again</button>
       </div>
     </section>
-    <a class="derby-download" href="snail-derby.html" download="snail-derby.html">Download HTML</a>
   </div>
 </dialog>
 

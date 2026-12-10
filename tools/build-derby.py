@@ -1,4 +1,4 @@
-"""Bundle the derby for its direct link and offline HTML download."""
+"""Bundle the standalone derby with its audio, fonts, and images."""
 import base64
 import re
 from pathlib import Path
@@ -21,6 +21,7 @@ def standalone_script(filename):
 
 def build():
     dialog = re.search(r'<dialog id="snail-derby".*?</dialog>', read("index.html"), re.DOTALL).group()
+    dialog = dialog.replace("assets/final-countdown.mp3", data_url("assets/final-countdown.mp3", "audio/mpeg"))
     styles = read("snail-race.css")
     for path in ("assets/grain.png", "assets/derby-snails.png"):
         styles = styles.replace(path, data_url(path, "image/png"))
@@ -31,9 +32,8 @@ def build():
         fonts.append(f'@font-face{{font-family:{family};src:url({url}) format("woff2");font-display:swap}}')
         licenses.append(read(f"assets/fonts/{filename}-license.txt"))
     scripts = "\n".join(standalone_script(name) for name in ("bedroom-draft.js", "snail-race.js"))
-    # Pack any local room photographs used in the draft alongside the sprites.
-    for image in (ROOT / "assets" / "bedrooms").glob("*.webp"):
-        scripts = scripts.replace(image.relative_to(ROOT).as_posix(), data_url(image.relative_to(ROOT), "image/webp"))
+    # Read every referenced room photo so a missing image fails the offline build.
+    scripts = re.sub(r"assets/bedrooms/[\w-]+\.webp", lambda m: data_url(m[0], "image/webp"), scripts)
     base_styles = """
 *{box-sizing:border-box}
 :root{--book:Book,Georgia,serif;--mono:Typewriter,"Courier New",monospace}
