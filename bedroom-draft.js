@@ -9,7 +9,7 @@ const rooms = [
     photo:'assets/bedrooms/upstairs-bunks.webp', beds:{left:[29, 70], right:[68, 75]}},
   {id:'upstairs-queen', name:'Upstairs queen', detail:'1 queen · Desk',
     photo:'assets/bedrooms/upstairs-queen.webp', beds:{bed:[54, 73]}},
-  {id:'terrace', name:'Terrace suite', detail:'1 bed · Sitting area and private deck',
+  {id:'terrace', name:'Terrace suite', detail:'Queen · Sitting area and private deck',
     photo:'assets/bedrooms/terrace.webp', beds:{bed:[34, 86]}}
 ];
 const bedById = new Map();

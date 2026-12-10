@@ -1,6 +1,6 @@
-import { bedroomDraft } from './bedroom-draft.js?v=9';
+import { bedroomDraft } from './bedroom-draft.js?v=10';
 
-import { derbySounds } from './derby-sounds.js?v=6';
+import { derbySounds } from './derby-sounds.js?v=7';
 import { planField, phaseAt, positionAt } from './derby-course.js?v=5';
 
 const derby = document.getElementById('snail-derby');
@@ -12,6 +12,14 @@ const skip = derby.querySelector('.derby-skip');
 const choose = derby.querySelector('.derby-choose');
 const saved = derby.querySelector('.derby-saved');
 const music = derby.querySelector('.derby-music');
+if (!music.src.startsWith('data:')) music.src = 'assets/final-countdown.mp3?v=5';
+
+// The snore credit follows the mix loaded by this module on both race pages.
+const snoreNote = document.querySelector('#derby-audio-credit a')?.nextSibling;
+if (snoreNote?.nodeType === Node.TEXT_NODE) {
+  snoreNote.data = snoreNote.data.replace(/Pitch raised [^.]+\./, 'Pitch raised sixteen semitones from the original.');
+}
+
 const sound = derby.querySelector('.derby-sound');
 const effects = derbySounds();
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');

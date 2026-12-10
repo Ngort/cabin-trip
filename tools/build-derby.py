@@ -34,7 +34,7 @@ def build():
         licenses.append(read(f"assets/fonts/{filename}-license.txt"))
     scripts = "\n".join(standalone_script(name) for name in ("derby-course.js", "derby-sounds.js", "bedroom-draft.js", "snail-race.js"))
     for path in ("assets/derby-snore.wav", "assets/derby-finish.wav"):
-        scripts = scripts.replace(path, data_url(path, "audio/wav"))
+        scripts = re.sub(re.escape(path) + r"(?:\?v=\d+)?", data_url(path, "audio/wav"), scripts)
     # Read every referenced room photo so a missing image fails the offline build.
     scripts = re.sub(r"assets/bedrooms/[\w-]+\.webp", lambda m: data_url(m[0], "image/webp"), scripts)
     base_styles = """

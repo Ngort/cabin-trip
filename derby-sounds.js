@@ -155,7 +155,7 @@ export function derbySounds() {
               play(0, .14, 'square', [[0,470],[.6,365],[1,390]], .085);
               play(.17, .23, 'triangle', [[0,375],[.6,515],[1,480]], .15);
             } else if (phase.mode === 'sleep') {
-              playSample('assets/derby-snore.wav', at, bus, voices, cutoff);
+              playSample('assets/derby-snore.wav?v=2', at, bus, voices, cutoff);
             } else if (phase.mode === 'boost') {
               play(0, .07, 'square', [[0,790],[1,990]], .09);
               play(.075, .18, 'square', [[0,1190],[.28,1520],[1,1440]], .095);
