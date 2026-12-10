@@ -337,8 +337,9 @@ html:has(#snail-derby[open]) { overflow:hidden; }
   display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2;
   overflow-wrap:anywhere; background:#f7efd6; color:#243f32;
 }
-.derby-bed:enabled .derby-bed-label { text-decoration:underline; text-underline-offset:2px; }
-.derby-bed:not(:only-child):enabled .derby-bed-label { background:#233f32; color:#fff5d8; }
+.derby-bed:enabled .derby-bed-label {
+  background:#233f32; color:#fff5d8; text-decoration:underline; text-underline-offset:2px;
+}
 .derby-room-snail {
   position:absolute; width:clamp(28px,28%,48px); aspect-ratio:57 / 31; pointer-events:none;
   transform:translate(-50%,-100%);
