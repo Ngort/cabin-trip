@@ -20,6 +20,7 @@ def standalone_script(filename):
 
 
 def build():
+    audio_credit = re.search(r'<p id="derby-audio-credit">.*?</p>', read("index.html")).group()
     dialog = re.search(r'<dialog id="snail-derby".*?</dialog>', read("index.html"), re.DOTALL).group()
     dialog = re.sub(r"assets/final-countdown\.mp3(?:\?v=\d+)?", data_url("assets/final-countdown.mp3", "audio/mpeg"), dialog)
     styles = read("snail-race.css")
@@ -32,6 +33,7 @@ def build():
         fonts.append(f'@font-face{{font-family:{family};src:url({url}) format("woff2");font-display:swap}}')
         licenses.append(read(f"assets/fonts/{filename}-license.txt"))
     scripts = "\n".join(standalone_script(name) for name in ("derby-course.js", "derby-sounds.js", "bedroom-draft.js", "snail-race.js"))
+    scripts = scripts.replace("assets/derby-snore.wav", data_url("assets/derby-snore.wav", "audio/wav"))
     # Read every referenced room photo so a missing image fails the offline build.
     scripts = re.sub(r"assets/bedrooms/[\w-]+\.webp", lambda m: data_url(m[0], "image/webp"), scripts)
     base_styles = """
@@ -41,6 +43,8 @@ body{background:#233f32;color:#243f32;font:18px/1.5 var(--book);margin:0}
 h2,h3,p{margin:0;font-weight:400}
 .derby-cover{min-height:100vh;display:grid;place-content:center;justify-items:center;gap:18px;text-align:center;color:#f4eed9}
 .derby-cover h1{font:55px/1 var(--book);margin:0}
+.derby-cover #derby-audio-credit{max-width:42ch;font:13px/1.5 var(--mono)}
+.derby-cover a{color:inherit}
 .derby-cover button{font:16px var(--mono);padding:12px 22px;border:1px solid #f4eed9;cursor:pointer;color:inherit;background:none}
 """
     content = f"""<!doctype html>
@@ -49,7 +53,7 @@ h2,h3,p{margin:0;font-weight:400}
 <!-- Generated with tools/build-derby.py. Snail sprites adapted from Kenney’s Platformer Art Deluxe, CC0. -->
 <script type="text/plain" id="font-licenses">{chr(10).join(licenses)}</script>
 <style>{''.join(fonts)}{base_styles}{styles}</style></head><body>
-<main class="derby-cover"><h1>The Snail Derby</h1><button id="open-derby" type="button">Open the derby</button></main>
+<main class="derby-cover"><h1>The Snail Derby</h1><button id="open-derby" type="button">Open the derby</button>{audio_credit}</main>
 {dialog}
 <script>
 {scripts}

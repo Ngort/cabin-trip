@@ -1,8 +1,8 @@
-// Original pulse and triangle-wave effects. All cue times use the race clock.
+// All cue times use the race clock.
 export function derbySounds() {
   const effectGain = 10 ** (6 / 20);
   let context, volume, session, arrivals;
-  let breathBuffer;
+  let sleepBuffer;
   const voices = new Set();
   const arrivalVoices = new Set();
 
@@ -50,53 +50,55 @@ export function derbySounds() {
     track(oscillator, start, end, [filter, envelope], group);
   }
 
-  function makeBreath() {
-    const hz = context.sampleRate;
-    const buffer = context.createBuffer(1, Math.ceil(2.08 * hz), hz);
-    const samples = buffer.getChannelData(0);
-    const pole = frequency => 1 - Math.exp(-2 * Math.PI * frequency / hz);
-    const inhale = [pole(160), pole(1200)];
-    const exhale = [pole(400), pole(1600)];
-    let seed = 0x341a50, low = 0, high = 0, phase = 0;
-    for (let i = 0; i < samples.length; i++) {
-      const t = i / hz;
-      const drawingIn = t < .88;
-      const u = drawingIn ? t / .88 : (t - 1.04) / 1.04;
-      const band = drawingIn ? inhale : exhale;
-      seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
-      const noise = seed / 2147483648 - 1;
-      low += band[0] * (noise - low);
-      high += band[1] * (noise - high);
-      if (u < 0) continue;
-      const swell = Math.sin(Math.PI * u);
-      phase += 2 * Math.PI * (192 + 16 * swell) / hz;
-      // A quiet closed-mouth hum colors the inhale. Only air remains on the
-      // longer exhale, with a smooth fade at both ends of each breath.
-      const hum = drawingIn ? .068 * (Math.sin(phase) + .09 * Math.sin(2 * phase)) : 0;
-      const air = (high - low) * (drawingIn ? .27 : .19);
-      samples[i] = swell * swell * (hum + air);
+  function loadSleep() {
+    if (!sleepBuffer) {
+      const url = 'assets/derby-snore.wav';
+      // The downloadable page embeds the same WAV and can play it offline.
+      const bytes = url.startsWith('data:')
+        ? Promise.resolve(Uint8Array.from(atob(url.slice(url.indexOf(',') + 1)), c => c.charCodeAt(0)).buffer)
+        : fetch(url).then(response => {
+            if (!response.ok) throw Error('Sleep audio unavailable');
+            return response.arrayBuffer();
+          });
+      // The bundled clip is a canonical mono, 16-bit PCM WAV. Reading the
+      // samples directly also works in browsers with no system audio decoder.
+      sleepBuffer = bytes.then(data => {
+        const header = new DataView(data);
+        if (header.getUint32(36) !== 0x64617461 || header.getUint16(22, true) !== 1 ||
+            header.getUint16(34, true) !== 16) throw Error('Unexpected snore format');
+        const length = header.getUint32(40, true) / 2;
+        const buffer = context.createBuffer(1, length, header.getUint32(24, true));
+        const pcm = buffer.getChannelData(0);
+        for (let i = 0; i < length; i++) pcm[i] = header.getInt16(44 + 2 * i, true) / 32768;
+        return buffer;
+      })
+        .catch(() => { sleepBuffer = null; return null; });
     }
-    return buffer;
+    return sleepBuffer;
   }
 
-  function breathe(start, rate, cutoff) {
-    if (start >= cutoff) return;
-    breathBuffer ??= makeBreath();
-    const source = context.createBufferSource();
-    source.buffer = breathBuffer;
-    source.playbackRate.value = rate;
-    source.connect(session);
-    track(source, start, Math.min(start + breathBuffer.duration / rate, cutoff), []);
+  function playSleep(at, cutoff, bus) {
+    loadSleep().then(buffer => {
+      if (!buffer || session !== bus) return;
+      const start = Math.max(at, context.currentTime);
+      const end = Math.min(cutoff, at + buffer.duration);
+      if (start >= end) return;
+      const source = context.createBufferSource();
+      source.buffer = buffer;
+      source.connect(bus);
+      track(source, start, end, [], voices, start - at);
+    });
   }
 
-  function track(source, start, end, nodes, group = voices) {
+  function track(source, start, end, nodes, group = voices, offset = 0) {
     group.add(source);
     source.onended = () => {
       group.delete(source);
       source.disconnect();
       nodes.forEach(node => node.disconnect());
     };
-    source.start(start);
+    if (offset > 0) source.start(start, offset);
+    else source.start(start);
     source.stop(end);
   }
 
@@ -157,8 +159,7 @@ export function derbySounds() {
               play(0, .14, 'square', [[0,470],[.6,365],[1,390]], .085);
               play(.17, .23, 'triangle', [[0,375],[.6,515],[1,480]], .15);
             } else if (phase.mode === 'sleep') {
-              if (at >= now) breathe(at, 1, cutoff);
-              if (at + 2.44 >= now) breathe(at + 2.44, .96, cutoff);
+              playSleep(at, cutoff, bus);
             } else if (phase.mode === 'boost') {
               play(0, .07, 'square', [[0,790],[1,990]], .09);
               play(.075, .18, 'square', [[0,1190],[.28,1520],[1,1440]], .095);

@@ -5,6 +5,19 @@ import { parseArgs } from 'node:util';
 import { isMainThread, parentPort, Worker, workerData } from 'node:worker_threads';
 import { planField, positionAt } from '../derby-course.js';
 
+const labels = ['Winner (s)', 'Cutoff (s)', 'First to cutoff (s)', 'Field spread at 15 s (%)',
+  'Last snail remaining at cutoff (%)', 'Winner final 10% (s)'];
+
+function finalTenthSeconds(runner) {
+  let low = 0, high = runner.finish;
+  while (high - low > 1) {
+    const mid = (low + high) / 2;
+    if (positionAt(runner, mid) < .90) low = mid;
+    else high = mid;
+  }
+  return (runner.finish - high) / 1000;
+}
+
 function simulate({start, end, size, seed}) {
   let state = 0;
   Math.random = () => {
@@ -13,7 +26,7 @@ function simulate({start, end, size, seed}) {
     x ^= x + Math.imul(x ^ x >>> 7, 61 | x);
     return ((x ^ x >>> 14) >>> 0) / 4294967296;
   };
-  const samples = new Float64Array((end - start) * 4);
+  const samples = new Float64Array((end - start) * labels.length);
   const wins = Array(size).fill(0);
   for (let id = start; id < end; id++) {
     state = seed ^ Math.imul(id + 1, 0x9e3779b1);
@@ -22,11 +35,13 @@ function simulate({start, end, size, seed}) {
     const cutoff = order[Math.max(0, size - 2)].finish;
     const middle = field.map(r => positionAt(r, 15000));
     samples.set([
+      order[0].finish / 1000,
       cutoff / 1000,
       (cutoff - order[0].finish) / 1000,
       100 * (Math.max(...middle) - Math.min(...middle)),
-      100 * (1 - positionAt(order.at(-1), cutoff))
-    ], (id - start) * 4);
+      100 * (1 - positionAt(order.at(-1), cutoff)),
+      finalTenthSeconds(order[0])
+    ], (id - start) * labels.length);
     wins[field.indexOf(order[0])]++;
   }
   return {samples, wins};
@@ -58,13 +73,12 @@ if (isMainThread) {
       worker.once('exit', code => { if (code) reject(Error('Simulation worker exited with ' + code)); });
     })
   ));
-  const valuesByMetric = Array.from({length:4}, () => []);
+  const valuesByMetric = labels.map(() => []);
   const wins = Array(size).fill(0);
   for (const worker of results) {
-    worker.samples.forEach((value, i) => valuesByMetric[i % 4].push(value));
+    worker.samples.forEach((value, i) => valuesByMetric[i % labels.length].push(value));
     worker.wins.forEach((value, i) => { wins[i] += value; });
   }
-  const labels = ['Cutoff (s)', 'First to cutoff (s)', 'Field spread at 15 s (%)', 'Last snail remaining at cutoff (%)'];
   const metrics = Object.fromEntries(valuesByMetric.map((v, i) => {
     v.sort((a, b) => a - b);
     return [labels[i], {

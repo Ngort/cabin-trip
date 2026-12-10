@@ -1,12 +1,17 @@
-// Mean stride times keep proposal races near a 25-second winning time.
-// With five snails, the fourth usually follows about five seconds later.
-const strideMs = [0, 690, 684, 730, 750, 780];
+// Nominal seconds per lap, before drawing each snail's pace for this heat.
+// With five snails the winner targets 25 seconds and fourth place about 35.
+const courseSeconds = [0, 24, 26, 27, 28, 31];
 const winningTime = 25000;
 const winningTolerance = 1000;
 const paceInterval = 500;
 // A small change to ordinary stride pace complements the visible effects.
-const maxPace = 1.05;
-const eventInterval = 1280;
+const maxPace = 1.025;
+const eventInterval = 2050;
+const homeStretch = .80;
+const boostRate = 2;
+// Cap actual screen speed at one eighth of the track per second, including
+// a boost, the pack adjustment and the peak slope of the eased stride.
+const maxStrideSpeed = .125 / (boostRate * maxPace * 1.125);
 
 function nextRoll() {
   return eventInterval * (.6 + .8 * Math.random());
@@ -16,12 +21,16 @@ function exponential(mean) {
   return -Math.log1p(-Math.random()) * mean;
 }
 
-function drawPath(mean) {
+function drawPath(seconds) {
   const path = [{time:0, distance:0}];
+  const baseSpeed = 1 / (seconds * (.58 + .95 * Math.random()));
   let distance = 0, time = 0;
   while (distance < 1) {
-    distance = Math.min(1, distance + exponential(1 / 32));
-    time += exponential(mean);
+    const length = Math.min(1 - distance, .11, .007 + exponential(.024));
+    const speed = Math.max(.018, Math.min(maxStrideSpeed, baseSpeed * (.65 + .88 * Math.random())));
+    // A short last stride takes proportionately less time to cross the line.
+    time += 1000 * length / speed;
+    distance += length;
     path.push({time, distance});
   }
   // path uses the snail's ordinary movement clock. paces maps race time to
@@ -49,8 +58,11 @@ function distanceAt(runner, movement) {
   const index = checkpoint(runner.path, movement);
   const from = runner.path[index], to = runner.path[index + 1];
   if (!to) return 1;
-  const fraction = Math.max(0, ((movement - from.time) / (to.time - from.time) - .18) / .82);
-  return from.distance + (to.distance - from.distance) * fraction * fraction * (3 - 2 * fraction);
+  const fraction = Math.max(0, (movement - from.time) / (to.time - from.time));
+  const eased = fraction * fraction * (3 - 2 * fraction);
+  // A quarter smoothstep gives the crawl a pulse without stopping at each
+  // stride boundary. Its slope ranges from .75 to 1.125.
+  return from.distance + (to.distance - from.distance) * (.75 * fraction + .25 * eased);
 }
 
 export function positionAt(runner, time) {
@@ -65,9 +77,9 @@ function applyIncident(runner, time, rank) {
   // setback even after its wake-up boost, so its odds also favor the leader.
   const front = Math.max(0, 1 - 2 * rank);
   const back = Math.max(0, 2 * rank - 1);
-  const confused = .035 + .61 * front;
-  const sleep = .065 + .20 * front;
-  const boost = .06 + .82 * back;
+  const confused = .065 + .30 * front;
+  const sleep = .080 + .08 * front;
+  const boost = .090 + .37 * back;
   if (roll >= confused + sleep + boost) return;
   // Leave enough movement for the full boost, even at maximum catch-up pace.
   if (roll >= confused && runner.path.at(-1).time - runner.movement <= 4000 * maxPace) return;
@@ -80,13 +92,13 @@ function applyIncident(runner, time, rank) {
     append('confused', 3000, 0);
   } else {
     if (roll < confused + sleep) append('sleep', 5000, 0);
-    append('boost', 2000, 2);
+    append('boost', 2000, boostRate);
   }
   append('', Infinity, 1);
 }
 
 function drawField(count) {
-  const runners = Array.from({length:count}, () => drawPath(strideMs[count]));
+  const runners = Array.from({length:count}, () => drawPath(courseSeconds[count]));
   let time = 0, unfinished = count;
   while (unfinished) {
     const distances = runners.map(r => distanceAt(r, r.movement));
@@ -94,6 +106,10 @@ function drawField(count) {
     for (let lane = 0; lane < count; lane++) {
       const runner = runners[lane];
       if (runner.nextCheck > time) continue;
+      if (distances[lane] >= homeStretch) {
+        runner.nextCheck = Infinity;
+        continue;
+      }
       let ahead = 0;
       for (let i = 0; i < count; i++) {
         if (i === lane) continue;
@@ -112,7 +128,7 @@ function drawField(count) {
     for (let i = 0; i < count; i++) {
       const runner = runners[i];
       if (Number.isFinite(runner.finish)) continue;
-      const gap = center - distances[i];
+      const gap = distances[i] >= homeStretch ? 0 : center - distances[i];
       const pace = 1 + Math.max(1 - maxPace, Math.min(maxPace - 1, .6 * gap));
       const rate = phases[i].rate * pace;
       runner.paces.push({time, movement:runner.movement, rate});
