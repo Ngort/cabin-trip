@@ -1,4 +1,4 @@
-import { bedroomDraft } from './bedroom-draft.js?v=4';
+import { bedroomDraft } from './bedroom-draft.js?v=5';
 
 import { planField, phaseAt, positionAt } from './derby-course.js?v=1';
 
@@ -13,19 +13,11 @@ const music = derby.querySelector('.derby-music');
 const sound = derby.querySelector('.derby-sound');
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 const names = ['Selena', 'Rico', 'Juliardo', 'Tyler', 'Emily'];
-const rosterKey = 'cabin-2026-snail-roster-v1';
 const colors = ['#9d3f41', '#325c82', '#b3672f', '#326c55', '#795080'];
 const resetRoster = derby.querySelector('.derby-reset');
 const editHint = derby.querySelector('.derby-edit-hint');
 const defaultRoster = () => names.map((name, slot) => ({name, slot}));
 let roster = defaultRoster();
-try {
-  const savedRoster = JSON.parse(localStorage.getItem(rosterKey));
-  if (Array.isArray(savedRoster) && savedRoster.length <= names.length &&
-      new Set(savedRoster.map(r => r.slot)).size === savedRoster.length &&
-      savedRoster.every(r => Number.isInteger(r.slot) && r.slot >= 0 && r.slot < names.length &&
-        typeof r.name === 'string' && r.name.trim())) roster = savedRoster;
-} catch { /* Use the original field when storage is unavailable. */ }
 const places = ['1st', '2nd', '3rd', '4th', '5th'];
 let field = null;
 let finishOrder = [];
@@ -37,8 +29,7 @@ let opener;
 const draft = bedroomDraft(derby, lineUp);
 let editor = null;
 
-function saveRoster() {
-  try { localStorage.setItem(rosterKey, JSON.stringify(roster)); } catch { /* In-memory edits still work. */ }
+function showRosterReset() {
   resetRoster.hidden = roster.length === names.length && roster.every(r => r.name === names[r.slot]);
 }
 
@@ -50,7 +41,7 @@ function finishEdit(cancel = false) {
   if (!cancel && value && value !== runner.name) {
     runner.name = value;
     roster.find(r => r.slot === runner.slot).name = value;
-    saveRoster();
+    showRosterReset();
   }
   label.textContent = runner.name;
   label.setAttribute('aria-label', 'Edit ' + runner.name);
@@ -80,7 +71,6 @@ lanes.addEventListener('click', event => {
     const index = roster.findIndex(r => r.slot === runner.slot);
     finishEdit(true);
     roster.splice(index, 1);
-    saveRoster();
     lineUp();
     (field[Math.min(index, field.length - 1)]?.lane.querySelector('.derby-name') || resetRoster).focus();
   } else if (event.target.closest('.derby-name, .derby-snail')) {
@@ -106,7 +96,6 @@ lanes.addEventListener('keydown', event => {
 resetRoster.addEventListener('click', () => {
   finishEdit(true);
   roster = defaultRoster();
-  saveRoster();
   lineUp();
   action.focus();
 });
@@ -130,8 +119,13 @@ function enterRace({name, slot}, plan) {
     track:lane.querySelector('.derby-track'), result:lane.querySelector('.derby-place'), effect:lane.querySelector('.derby-effect')};
 }
 
+function cutoffTime() {
+  return finishOrder[Math.max(0, finishOrder.length - 2)].finish;
+}
+
 function updateRace(elapsed) {
-  const time = Math.max(0, elapsed);
+  const cutoff = cutoffTime();
+  const time = Math.min(cutoff, Math.max(0, elapsed));
   let leader;
   let furthest = -1;
   for (const runner of field) {
@@ -158,9 +152,8 @@ function updateRace(elapsed) {
     }
   }
   const first = finishOrder[0];
-  const last = finishOrder[finishOrder.length - 1];
-  const finished = time >= last.finish;
-  const stamp = (Math.min(time, last.finish) / 1000).toFixed(1) + ' s';
+  const finished = time >= cutoff;
+  const stamp = (time / 1000).toFixed(1) + ' s';
   if (clock.textContent !== stamp) clock.textContent = stamp;
   let message = 'At the starting line…';
   if (time >= first.finish) message = first.name + ' wins!';
@@ -171,7 +164,7 @@ function updateRace(elapsed) {
   if (finished) {
     startTime = null;
     music.pause();
-    draft.begin(finishOrder.map(({name, finish}) => ({name, finish})));
+    draft.begin(finishOrder.map(({name, finish}) => ({name, finish:finish <= cutoff ? finish : null})));
   }
   return finished;
 }
@@ -206,7 +199,7 @@ function lineUp() {
   sound.hidden = true;
   editHint.hidden = !field.length;
   action.disabled = !field.length;
-  resetRoster.hidden = roster.length === names.length && roster.every(r => r.name === names[r.slot]);
+  showRosterReset();
   if (field.length) updateRace(-1);
   else {
     call.textContent = 'No snails at the starting line';
@@ -248,7 +241,7 @@ action.addEventListener('click', () => {
 skip.addEventListener('click', () => {
   if (startTime === null) return;
   stopTicker();
-  updateRace(finishOrder.at(-1).finish);
+  updateRace(cutoffTime());
 });
 saved.addEventListener('click', () => { finishEdit(); draft.showSaved(); });
 sound.addEventListener('click', () => {

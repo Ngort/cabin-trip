@@ -29,7 +29,8 @@ export function bedroomDraft(derby, newRace) {
     try {
       const saved = JSON.parse(localStorage.getItem(storageKey));
       if (Array.isArray(saved?.order) && saved.order.length > 0 && saved.order.length <= rooms.length &&
-          saved.order.every(r => typeof r?.name === 'string' && r.name.trim() && Number.isFinite(r.finish)) &&
+          saved.order.every((r, i) => typeof r?.name === 'string' && r.name.trim() &&
+            (Number.isFinite(r.finish) || (r.finish === null && i > 0 && i === saved.order.length - 1))) &&
           Array.isArray(saved.picks) && saved.picks.length <= saved.order.length &&
           saved.picks.length === new Set(saved.picks).size &&
           saved.picks.every(id => rooms.some(room => room.id === id))) state = saved;
@@ -49,7 +50,8 @@ export function bedroomDraft(derby, newRace) {
       item.innerHTML = '<span class="derby-standing-name"></span><small></small>';
       item.firstChild.textContent = runner.name;
       const room = rooms.find(room => room.id === picks[i]);
-      item.lastChild.textContent = (runner.finish / 1000).toFixed(2) + ' s' + (room ? ' · ' + room.name : '');
+      const result = runner.finish === null ? 'On course at cutoff' : (runner.finish / 1000).toFixed(2) + ' s';
+      item.lastChild.textContent = result + (room ? ' · ' + room.name : '');
       if (i === picks.length) item.setAttribute('aria-current', 'step');
       return item;
     }));
