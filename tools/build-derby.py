@@ -33,7 +33,8 @@ def build():
         fonts.append(f'@font-face{{font-family:{family};src:url({url}) format("woff2");font-display:swap}}')
         licenses.append(read(f"assets/fonts/{filename}-license.txt"))
     scripts = "\n".join(standalone_script(name) for name in ("derby-course.js", "derby-sounds.js", "bedroom-draft.js", "snail-race.js"))
-    scripts = scripts.replace("assets/derby-snore.wav", data_url("assets/derby-snore.wav", "audio/wav"))
+    for path in ("assets/derby-snore.wav", "assets/derby-finish.wav"):
+        scripts = scripts.replace(path, data_url(path, "audio/wav"))
     # Read every referenced room photo so a missing image fails the offline build.
     scripts = re.sub(r"assets/bedrooms/[\w-]+\.webp", lambda m: data_url(m[0], "image/webp"), scripts)
     base_styles = """
@@ -49,11 +50,11 @@ h2,h3,p{margin:0;font-weight:400}
 """
     content = f"""<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>The Snail Derby</title>
+<title>Snail race</title>
 <!-- Generated with tools/build-derby.py. Snail sprites adapted from Kenney’s Platformer Art Deluxe, CC0. -->
 <script type="text/plain" id="font-licenses">{chr(10).join(licenses)}</script>
 <style>{''.join(fonts)}{base_styles}{styles}</style></head><body>
-<main class="derby-cover"><h1>The Snail Derby</h1><button id="open-derby" type="button">Open the derby</button>{audio_credit}</main>
+<main class="derby-cover"><h1>Snail race</h1><button id="open-derby" type="button">Open the race</button>{audio_credit}</main>
 {dialog}
 <script>
 {scripts}

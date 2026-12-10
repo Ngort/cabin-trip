@@ -2,8 +2,10 @@ html:has(#snail-derby[open]) { overflow:hidden; }
 #snail-derby {
   --derby-ink:#243f32;
   --derby-rule:#9d9f82;
-  --snail-width:clamp(36px,6vw,57px);
-  --finish-gutter:12px;
+  --snail-width:clamp(63px,10.5vw,99.75px);
+  --card-padding:clamp(14px,3vw,30px);
+  --finish-width:24px;
+  --finish-gutter:calc(var(--finish-width) + 6px);
   width:min(760px,calc(100% - 24px)); max-width:none; max-height:calc(100dvh - 24px);
   margin:auto; padding:7px; overflow:auto; overscroll-behavior:contain;
   color:var(--derby-ink); border:1px solid #263d2f;
@@ -11,13 +13,12 @@ html:has(#snail-derby[open]) { overflow:hidden; }
   box-shadow:0 18px 75px #121b16a6;
 }
 #snail-derby::backdrop { background:#17251ed9; }
-.derby-card { border:3px double var(--derby-ink); padding:clamp(14px,3vw,30px); }
+.derby-card { border:3px double var(--derby-ink); padding:var(--card-padding); }
 .derby-heading { position:relative; padding-right:34px; }
 .derby-meet,.derby-course-head {
   font:12px/1.2 var(--mono); text-transform:uppercase; letter-spacing:.09em;
 }
 .derby-heading h2 { margin:7px 0 17px; font:clamp(40px,7vw,78px)/.98 var(--book); letter-spacing:-.055em; }
-.derby-heading em { font-family:Georgia,serif; font-size:.89em; font-weight:400; }
 .derby-close {
   position:absolute; right:-9px; top:-9px; height:44px; width:44px;
   border:0; background:transparent; color:inherit; font:29px/1 Georgia,serif; cursor:pointer;
@@ -27,8 +28,8 @@ html:has(#snail-derby[open]) { overflow:hidden; }
 .derby-course-head { display:flex; justify-content:space-between; padding:10px 0 7px; font-size:10px; }
 .derby-lanes { position:relative; list-style:none; margin:0; padding:0; }
 .derby-lanes::after {
-  content:""; position:absolute; z-index:0; inset:0 calc(var(--finish-gutter) - 6px) 0 auto; width:6px;
-  background:repeating-conic-gradient(#4a5549 0 25%,#f6f1e1 0 50%) 0 0 / 6px 6px;
+  content:""; position:absolute; z-index:0; inset:0 calc(var(--finish-gutter) - var(--finish-width)) 0 auto; width:var(--finish-width);
+  background:repeating-conic-gradient(#4a5549 0 25%,#f6f1e1 0 50%) 0 0 / 12px 12px;
 }
 .derby-lane {
   --silk:#9d3f41;
@@ -40,6 +41,14 @@ html:has(#snail-derby[open]) { overflow:hidden; }
 .derby-lane:nth-child(4) { --silk:#326c55; }
 .derby-lane:nth-child(5) { --silk:#795080; }
 .derby-lane:nth-child(odd) { background:#ad9f7110; }
+@media (min-width:840px) and (min-height:540px) {
+  #snail-derby {
+    --snail-width:clamp(45px,7.5vw,71.25px);
+    width:min(1330px,calc(100% - 48px));
+  }
+  .derby-card:has(.derby-course:not([hidden])) { padding-block:calc(var(--card-padding) + 15px); }
+  .derby-lane { min-height:clamp(53.9px,8.8vh,73.7px); }
+}
 .derby-runner { align-self:center; padding:5px 2px 5px 9px; border-left:3px solid var(--silk); }
 .derby-name { display:block; font:clamp(18px,3vw,25px)/1.1 var(--book); }
 .derby-place { display:block; font:clamp(10px,1.4vw,12px)/1.35 var(--mono); white-space:nowrap; }

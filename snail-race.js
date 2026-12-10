@@ -1,6 +1,6 @@
 import { bedroomDraft } from './bedroom-draft.js?v=9';
 
-import { derbySounds } from './derby-sounds.js?v=5';
+import { derbySounds } from './derby-sounds.js?v=6';
 import { planField, phaseAt, positionAt } from './derby-course.js?v=5';
 
 const derby = document.getElementById('snail-derby');
