@@ -1,7 +1,7 @@
-import { bedroomDraft } from './bedroom-draft.js?v=7';
+import { bedroomDraft } from './bedroom-draft.js?v=8';
 
-import { derbySounds } from './derby-sounds.js?v=3';
-import { planField, phaseAt, positionAt } from './derby-course.js?v=3';
+import { derbySounds } from './derby-sounds.js?v=4';
+import { planField, phaseAt, positionAt } from './derby-course.js?v=4';
 
 const derby = document.getElementById('snail-derby');
 const lanes = derby.querySelector('.derby-lanes');
@@ -29,7 +29,7 @@ let elapsedAtPause = 0;
 let frame = 0;
 let reducedTimer = 0;
 let opener;
-const draft = bedroomDraft(derby, lineUp);
+const draft = bedroomDraft(derby, lineUp, names);
 let editor = null;
 
 function showRosterReset() {
@@ -195,7 +195,7 @@ function updateRace(elapsed) {
     startTime = null;
     effects.finish();
     music.pause();
-    draft.record(finishOrder.map(({name, finish}) => ({name, finish:finish <= cutoff ? finish : null})));
+    draft.record(finishOrder.map(({name, slot, finish}) => ({name, slot, finish:finish <= cutoff ? finish : null})));
     skip.hidden = sound.hidden = true;
     choose.hidden = false;
     throwConfetti();

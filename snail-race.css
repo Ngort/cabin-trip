@@ -111,12 +111,20 @@ html:has(#snail-derby[open]) { overflow:hidden; }
   grid-area:1/1; align-self:start; z-index:1; width:fit-content; max-width:100%;
   padding:6px 10px 8px; background:#14271ff0; color:#fff9e6;
 }
+.derby-bed-occupants { position:absolute; inset:0; z-index:1; pointer-events:none; }
+.derby-room-snail {
+  position:absolute; width:clamp(28px,14%,48px); aspect-ratio:57 / 31;
+  transform:translate(-50%,-100%);
+  background:url(assets/derby-snails.png) no-repeat 0 var(--sprite-row) / 200% 500%;
+  filter:drop-shadow(0 1px 1px #fff) drop-shadow(0 1px 2px #18532c);
+}
 .derby-room b { display:block; font:21px/1.1 var(--book); }
 .derby-room small { margin-top:3px; }
 .derby-claim:empty { display:none; }
-.derby-claim { position:absolute; bottom:7px; right:7px; padding:4px 8px; background:#f7efd6; color:#263d2f; }
+.derby-claim { position:absolute; z-index:2; bottom:7px; right:7px; max-width:calc(100% - 14px); overflow-wrap:anywhere; padding:4px 8px; background:#f7efd6; color:#263d2f; }
 .derby-room:disabled img { filter:saturate(.55); }
 .derby-room:not(:has(img)) { background:transparent; color:var(--derby-ink); padding:8px 10px; }
+.derby-room:not(:has(img)) .derby-bed-occupants { display:none; }
 .derby-room:not(:has(img)) .derby-room-label { background:none; color:inherit; padding:0; }
 .derby-room:not(:has(img)) .derby-claim { position:static; justify-self:start; margin-top:6px; }
 .derby-tour,.derby-undo { font:13px/1.4 var(--mono); text-underline-offset:3px; }

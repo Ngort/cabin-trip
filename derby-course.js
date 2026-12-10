@@ -1,6 +1,8 @@
-// Mean time per stride for fields of one through five. Calibrated against the
-// penultimate finish with both the distance feedback and random incidents on.
-const strideMs = [0, 832, 815, 800, 774, 763];
+// Mean stride times keep proposal races near a 25-second winning time.
+// With five snails, the fourth usually follows about five seconds later.
+const strideMs = [0, 690, 684, 730, 750, 780];
+const winningTime = 25000;
+const winningTolerance = 1000;
 const paceInterval = 500;
 // A small change to ordinary stride pace complements the visible effects.
 const maxPace = 1.05;
@@ -83,7 +85,7 @@ function applyIncident(runner, time, rank) {
   append('', Infinity, 1);
 }
 
-export function planField(count) {
+function drawField(count) {
   const runners = Array.from({length:count}, () => drawPath(strideMs[count]));
   let time = 0, unfinished = count;
   while (unfinished) {
@@ -128,4 +130,22 @@ export function planField(count) {
     time = nextTime;
   }
   return runners;
+}
+
+export function planField(count) {
+  if (!count) return [];
+  // Choose a whole heat. Adjusting its clock after the draw would also change
+  // the length of a nap or a boost. Every lane has the same chance to qualify.
+  let closest, smallestError = Infinity;
+  for (let attempt = 0; attempt < 96; attempt++) {
+    const field = drawField(count);
+    const first = Math.min(...field.map(runner => runner.finish));
+    const error = Math.abs(first - winningTime);
+    if (error <= winningTolerance) return field;
+    if (error < smallestError) {
+      smallestError = error;
+      closest = field;
+    }
+  }
+  return closest;
 }
