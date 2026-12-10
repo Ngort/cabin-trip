@@ -1,4 +1,4 @@
-import { bedroomDraft } from './bedroom-draft.js?v=3';
+import { bedroomDraft } from './bedroom-draft.js?v=4';
 
 const derby = document.getElementById('snail-derby');
 const lanes = derby.querySelector('.derby-lanes');
@@ -11,22 +11,112 @@ const music = derby.querySelector('.derby-music');
 const sound = derby.querySelector('.derby-sound');
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 const names = ['Selena', 'Rico', 'Juliardo', 'Tyler', 'Emily'];
+const rosterKey = 'cabin-2026-snail-roster-v1';
+const colors = ['#9d3f41', '#325c82', '#b3672f', '#326c55', '#795080'];
+const resetRoster = derby.querySelector('.derby-reset');
+const editHint = derby.querySelector('.derby-edit-hint');
+const defaultRoster = () => names.map((name, slot) => ({name, slot}));
+let roster = defaultRoster();
+try {
+  const savedRoster = JSON.parse(localStorage.getItem(rosterKey));
+  if (Array.isArray(savedRoster) && savedRoster.length <= names.length &&
+      new Set(savedRoster.map(r => r.slot)).size === savedRoster.length &&
+      savedRoster.every(r => Number.isInteger(r.slot) && r.slot >= 0 && r.slot < names.length &&
+        typeof r.name === 'string' && r.name.trim())) roster = savedRoster;
+} catch { /* Use the original field when storage is unavailable. */ }
 const places = ['1st', '2nd', '3rd', '4th', '5th'];
 // With exponential step lengths averaging 1/32 of a track, the crossing
 // step is K = 1 + Poisson(32). In mean step-time units T | K ~ Gamma(K,1).
 // Each of two windows independently adds 3 s with probability .55. A nap
 // costs 5 s and recovers 2 s at double speed. With G the resulting mixture
 // of finish-time CDFs, integrating 1 - 5G^4 + 4G^5 gives E[fourth] = 30 s.
-const meanStepMs = 720.805596;
+// Integrate the corresponding penultimate order statistic for smaller fields.
+// With a single entrant, target its own finish at 30 seconds.
+const meanStepMs = [0, 809.090908, 943.642677, 815.139948, 756.690721, 720.805596];
 const incidentChance = .55;
-let field = [];
+let field = null;
 let finishOrder = [];
 let startTime = null;
 let elapsedAtPause = 0;
 let frame = 0;
 let reducedTimer = 0;
 let opener;
-const draft = bedroomDraft(derby, names, lineUp);
+const draft = bedroomDraft(derby, lineUp);
+let editor = null;
+
+function saveRoster() {
+  try { localStorage.setItem(rosterKey, JSON.stringify(roster)); } catch { /* In-memory edits still work. */ }
+  resetRoster.hidden = roster.length === names.length && roster.every(r => r.name === names[r.slot]);
+}
+
+function finishEdit(cancel = false) {
+  if (!editor) return;
+  const {runner, input, label, remove} = editor;
+  editor = null;
+  const value = input.value.trim();
+  if (!cancel && value && value !== runner.name) {
+    runner.name = value;
+    roster.find(r => r.slot === runner.slot).name = value;
+    saveRoster();
+  }
+  label.textContent = runner.name;
+  label.setAttribute('aria-label', 'Edit ' + runner.name);
+  input.hidden = remove.hidden = true;
+  label.hidden = false;
+}
+
+function editRunner(runner) {
+  finishEdit();
+  const input = runner.lane.querySelector('input');
+  const label = runner.lane.querySelector('.derby-name');
+  const remove = runner.lane.querySelector('.derby-delete');
+  label.hidden = true;
+  input.hidden = remove.hidden = false;
+  input.value = runner.name;
+  remove.setAttribute('aria-label', 'Remove ' + runner.name);
+  editor = {runner, input, label, remove};
+  input.focus({preventScroll:true});
+  input.select();
+}
+
+lanes.addEventListener('click', event => {
+  const lane = event.target.closest('.derby-lane');
+  if (!lane || editHint.hidden) return;
+  const runner = field.find(r => r.lane === lane);
+  if (event.target.closest('.derby-delete')) {
+    const index = roster.findIndex(r => r.slot === runner.slot);
+    finishEdit(true);
+    roster.splice(index, 1);
+    saveRoster();
+    lineUp();
+    (field[Math.min(index, field.length - 1)]?.lane.querySelector('.derby-name') || resetRoster).focus();
+  } else if (event.target.closest('.derby-name, .derby-snail')) {
+    editRunner(runner);
+  }
+});
+derby.addEventListener('pointerdown', event => {
+  if (editor && !editor.runner.lane.contains(event.target)) finishEdit();
+});
+lanes.addEventListener('focusout', event => {
+  if (editor && event.relatedTarget && !editor.runner.lane.contains(event.relatedTarget)) finishEdit();
+});
+lanes.addEventListener('keydown', event => {
+  if (!editor || event.target !== editor.input || event.isComposing) return;
+  if (event.key === 'Enter' || event.key === 'Escape') {
+    event.preventDefault();
+    event.stopPropagation();
+    const label = editor.label;
+    finishEdit(event.key === 'Escape');
+    label.focus();
+  }
+});
+resetRoster.addEventListener('click', () => {
+  finishEdit(true);
+  roster = defaultRoster();
+  saveRoster();
+  lineUp();
+  action.focus();
+});
 
 function exponential(mean) {
   return -Math.log1p(-Math.random()) * mean;
@@ -61,23 +151,31 @@ function planIncidents(movingTime) {
   return phases;
 }
 
-function enterRace(name, index) {
+function enterRace({name, slot}) {
   const path = [{time:0, distance:0}];
   let distance = 0;
   let finish = 0;
   while (distance < 1) {
     distance = Math.min(1, distance + exponential(1 / 32));
-    finish += exponential(meanStepMs);
+    finish += exponential(meanStepMs[roster.length]);
     path.push({time:finish, distance});
   }
   const phases = planIncidents(finish);
   const lane = document.createElement('li');
   lane.className = 'derby-lane';
-  lane.innerHTML = '<div class="derby-runner"><span class="derby-name"></span><small class="derby-place"></small></div>' +
+  lane.innerHTML = '<div class="derby-runner"><button type="button" class="derby-name"></button><input class="derby-edit" aria-label="Snail name" maxlength="40" hidden><small class="derby-place"></small></div>' +
     '<div class="derby-track" aria-hidden="true"><i class="derby-trail"></i><i class="derby-snail"><span class="derby-effect"></span></i></div>';
-  lane.style.setProperty('--sprite-row', index * 25 + '%');
+  const remove = document.createElement('button');
+  remove.type = 'button';
+  remove.className = 'derby-delete';
+  remove.hidden = true;
+  remove.innerHTML = '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M3 6h18M9 6V3h6v3M6 6l1 15h10l1-15M10 9v9m4-9v9"/></svg>';
+  lane.append(remove);
+  lane.style.setProperty('--sprite-row', slot * 25 + '%');
+  lane.style.setProperty('--silk', colors[slot]);
+  lane.querySelector('.derby-name').setAttribute('aria-label', 'Edit ' + name);
   lane.querySelector('.derby-name').textContent = name;
-  return {name, path, phases, phase:0, step:1, finish:phases.at(-1).end, lane,
+  return {name, slot, path, phases, phase:0, step:1, finish:phases.at(-1).end, lane,
     track:lane.querySelector('.derby-track'), result:lane.querySelector('.derby-place'), effect:lane.querySelector('.derby-effect')};
 }
 
@@ -158,7 +256,8 @@ function lineUp() {
   music.pause();
   music.currentTime = 0;
   draft.showCourse();
-  field = names.map(enterRace);
+  finishEdit();
+  field = roster.map(enterRace);
   finishOrder = [...field].sort((a, b) => a.finish - b.finish);
   lanes.replaceChildren(...field.map(runner => runner.lane));
   action.textContent = 'Start race';
@@ -166,13 +265,20 @@ function lineUp() {
   skip.hidden = true;
   saved.hidden = !draft.loadSaved();
   sound.hidden = true;
-  updateRace(-1);
+  editHint.hidden = !field.length;
+  action.disabled = !field.length;
+  resetRoster.hidden = roster.length === names.length && roster.every(r => r.name === names[r.slot]);
+  if (field.length) updateRace(-1);
+  else {
+    call.textContent = 'No snails at the starting line';
+    clock.textContent = '0.0 s';
+  }
 }
 
 export function openDerby(trigger) {
   opener = trigger;
   derby.showModal();
-  if (!field.length) lineUp();
+  if (field === null) lineUp();
   if (!action.hidden) action.focus({preventScroll:true});
 }
 
@@ -183,7 +289,14 @@ function playMusic() {
 }
 
 action.addEventListener('click', () => {
-  if (startTime !== null || action.hidden) return;
+  if (startTime !== null || action.hidden || !field.length) return;
+  finishEdit();
+  resetRoster.hidden = editHint.hidden = true;
+  for (const runner of field) {
+    const label = runner.lane.querySelector('.derby-name');
+    label.disabled = true;
+    label.removeAttribute('aria-label');
+  }
   startTime = performance.now() - elapsedAtPause;
   action.hidden = true;
   saved.hidden = true;
@@ -198,7 +311,7 @@ skip.addEventListener('click', () => {
   stopTicker();
   updateRace(finishOrder.at(-1).finish);
 });
-saved.addEventListener('click', () => draft.showSaved());
+saved.addEventListener('click', () => { finishEdit(); draft.showSaved(); });
 sound.addEventListener('click', () => {
   if (music.paused) {
     music.muted = false;

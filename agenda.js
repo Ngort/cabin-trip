@@ -1,4 +1,4 @@
-import { openDerby } from './snail-race.js?v=3';
+import { openDerby } from './snail-race.js?v=4';
 
 // A scrap keeps its cut and its final registration when the reader returns to the page.
 const section = document.querySelector('#agenda');

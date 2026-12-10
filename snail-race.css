@@ -135,3 +135,20 @@ html:has(#snail-derby[open]) { overflow:hidden; }
   .derby-runner { padding-left:5px; }
   .derby-action { padding-inline:9px; font-size:12px; }
 }
+
+.derby-lane { position:relative; }
+.derby-edit-hint { text-transform:none; letter-spacing:0; }
+button.derby-name,.derby-edit {
+  box-sizing:border-box; max-width:100%; padding:2px 0; border:0;
+  background:transparent; color:inherit; font:clamp(18px,3vw,25px)/1.1 var(--book); text-align:left;
+}
+button.derby-name { overflow-wrap:anywhere; cursor:pointer; }
+button.derby-name:disabled { opacity:1; cursor:default; }
+.derby-lane:has(.derby-name:enabled) .derby-snail { cursor:pointer; }
+.derby-edit { width:100%; padding:2px; border-bottom:1px solid var(--silk); background:#fff9e6; }
+.derby-delete {
+  position:absolute; z-index:2; top:1px; right:1px; display:grid; place-items:center;
+  width:36px; height:36px; padding:0; border:1px solid #a58371; border-radius:3px;
+  background:#fff6e1; color:#843f32; cursor:pointer;
+}
+.derby-action:disabled { opacity:.5; cursor:default; }

@@ -8,7 +8,7 @@ const rooms = [
 ];
 const storageKey = 'cabin-2026-bedroom-draft-v1';
 
-export function bedroomDraft(derby, names, newRace) {
+export function bedroomDraft(derby, newRace) {
   const panel = derby.querySelector('.derby-draft');
   const course = derby.querySelector('.derby-course');
   const footer = derby.querySelector('.derby-footer');
@@ -28,9 +28,10 @@ export function bedroomDraft(derby, names, newRace) {
   function loadSaved() {
     try {
       const saved = JSON.parse(localStorage.getItem(storageKey));
-      if (Array.isArray(saved?.order) && saved.order.length === names.length &&
-          names.every(name => saved.order.some(r => r.name === name && Number.isFinite(r.finish))) &&
-          Array.isArray(saved.picks) && saved.picks.length === new Set(saved.picks).size &&
+      if (Array.isArray(saved?.order) && saved.order.length > 0 && saved.order.length <= rooms.length &&
+          saved.order.every(r => typeof r?.name === 'string' && r.name.trim() && Number.isFinite(r.finish)) &&
+          Array.isArray(saved.picks) && saved.picks.length <= saved.order.length &&
+          saved.picks.length === new Set(saved.picks).size &&
           saved.picks.every(id => rooms.some(room => room.id === id))) state = saved;
     } catch { /* A new race can start if the saved draft cannot be read. */ }
     return Boolean(state);
@@ -54,7 +55,7 @@ export function bedroomDraft(derby, names, newRace) {
     }));
     for (const button of choices.querySelectorAll('button')) {
       const pick = picks.indexOf(button.value);
-      button.disabled = pick !== -1;
+      button.disabled = !current || pick !== -1;
       button.querySelector('.derby-claim').textContent = pick === -1 ? '' : 'Picked by ' + order[pick].name;
     }
     undo.hidden = !picks.length;
@@ -82,7 +83,7 @@ export function bedroomDraft(derby, names, newRace) {
   }
   choices.addEventListener('click', event => {
     const button = event.target.closest('button');
-    if (!state || !button || button.disabled || state.picks.includes(button.value)) return;
+    if (!state || state.picks.length >= state.order.length || !button || button.disabled || state.picks.includes(button.value)) return;
     state.picks.push(button.value);
     save();
     render();

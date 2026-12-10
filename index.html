@@ -10,8 +10,8 @@
 <link rel="preload" href="assets/fonts/book.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="style.css?v=6">
 <link rel="stylesheet" href="agenda.css?v=11">
-<link rel="stylesheet" href="snail-race.css?v=3">
-<script type="module" src="agenda.js?v=8"></script>
+<link rel="stylesheet" href="snail-race.css?v=4">
+<script type="module" src="agenda.js?v=9"></script>
 <script type="module" src="forecast.js?v=2"></script>
 <script src="field-guide.js?v=4" defer></script>
 <script type="module" src="cabin-scenes.js?v=2"></script>
@@ -318,7 +318,7 @@
       <button class="derby-close" type="button" aria-label="Close snail derby" autofocus>×</button>
     </div>
     <div class="derby-course">
-      <div class="derby-course-head" aria-hidden="true"><span>Starting field</span><span>Finish</span></div>
+      <div class="derby-course-head"><span>Starting field</span><span class="derby-edit-hint">Tap a snail to edit</span><span>Finish</span></div>
       <ul class="derby-lanes" aria-label="Racers and finishing places"></ul>
     </div>
     <div class="derby-footer">
@@ -327,6 +327,7 @@
       <div class="derby-controls">
         <button class="derby-action derby-go" type="button">Start race</button>
         <button class="derby-sound derby-secondary" type="button" hidden>Mute music</button>
+        <button class="derby-reset derby-secondary" type="button" hidden>Restore all five snails</button>
         <button class="derby-saved derby-secondary" type="button" hidden>View saved bedroom draft</button>
       </div>
       <audio class="derby-music" preload="none" loop src="assets/final-countdown.mp3?v=2"></audio>
