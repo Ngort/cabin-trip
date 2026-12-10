@@ -1,10 +1,12 @@
-import { bedroomDraft } from './bedroom-draft.js';
+import { bedroomDraft } from './bedroom-draft.js?v=3';
 
 const derby = document.getElementById('snail-derby');
 const lanes = derby.querySelector('.derby-lanes');
 const call = derby.querySelector('.derby-call');
 const clock = derby.querySelector('.derby-clock');
 const action = derby.querySelector('.derby-go');
+const skip = derby.querySelector('.derby-skip');
+const saved = derby.querySelector('.derby-saved');
 const music = derby.querySelector('.derby-music');
 const sound = derby.querySelector('.derby-sound');
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
@@ -12,9 +14,11 @@ const names = ['Selena', 'Rico', 'Juliardo', 'Tyler', 'Emily'];
 const places = ['1st', '2nd', '3rd', '4th', '5th'];
 // With exponential step lengths averaging 1/32 of a track, the crossing
 // step is K = 1 + Poisson(32). In mean step-time units T | K ~ Gamma(K,1).
-// For five starters, P(T_fourth <= t) = 5 F(t)^4 - 4 F(t)^5.
-// Integrating its survival function gives 36.7544639 mean step intervals.
-const meanStepMs = 30000 / 36.7544639;
+// Each of two windows independently adds 3 s with probability .55. A nap
+// costs 5 s and recovers 2 s at double speed. With G the resulting mixture
+// of finish-time CDFs, integrating 1 - 5G^4 + 4G^5 gives E[fourth] = 30 s.
+const meanStepMs = 720.805596;
+const incidentChance = .55;
 let field = [];
 let finishOrder = [];
 let startTime = null;
@@ -28,6 +32,35 @@ function exponential(mean) {
   return -Math.log1p(-Math.random()) * mean;
 }
 
+// Map wall time to the snail's ordinary movement clock. A sleeping snail
+// has four seconds of ordinary movement reserved for its two-second boost.
+function planIncidents(movingTime) {
+  const phases = [];
+  let wall = 0, movement = 0;
+  function add(mode, duration, rate) {
+    if (duration <= 0) return;
+    phases.push({mode, start:wall, end:wall + duration, movement, rate});
+    wall += duration;
+    movement += duration * rate;
+  }
+  for (let half = 0; half < 2; half++) {
+    const end = movingTime * (half + 1) / 2;
+    const available = end - movement;
+    if (Math.random() < incidentChance) {
+      const sleep = available > 4000 && Math.random() < .5;
+      add('', (.05 + .9 * Math.random()) * (available - (sleep ? 4000 : 0)), 1);
+      if (sleep) {
+        add('sleep', 5000, 0);
+        add('boost', 2000, 2);
+      } else {
+        add('confused', 3000, 0);
+      }
+    }
+    add('', end - movement, 1);
+  }
+  return phases;
+}
+
 function enterRace(name, index) {
   const path = [{time:0, distance:0}];
   let distance = 0;
@@ -37,17 +70,19 @@ function enterRace(name, index) {
     finish += exponential(meanStepMs);
     path.push({time:finish, distance});
   }
+  const phases = planIncidents(finish);
   const lane = document.createElement('li');
   lane.className = 'derby-lane';
   lane.innerHTML = '<div class="derby-runner"><span class="derby-name"></span><small class="derby-place"></small></div>' +
-    '<div class="derby-track" aria-hidden="true"><i class="derby-trail"></i><i class="derby-snail"></i></div>';
+    '<div class="derby-track" aria-hidden="true"><i class="derby-trail"></i><i class="derby-snail"><span class="derby-effect"></span></i></div>';
   lane.style.setProperty('--sprite-row', index * 25 + '%');
   lane.querySelector('.derby-name').textContent = name;
-  return {name, path, step:1, finish, lane, track:lane.querySelector('.derby-track'), result:lane.querySelector('.derby-place')};
+  return {name, path, phases, phase:0, step:1, finish:phases.at(-1).end, lane,
+    track:lane.querySelector('.derby-track'), result:lane.querySelector('.derby-place'), effect:lane.querySelector('.derby-effect')};
 }
 
 function distanceAt(runner, time) {
-  if (time >= runner.finish) return 1;
+  if (time >= runner.path.at(-1).time) return 1;
   while (time >= runner.path[runner.step].time) runner.step++;
   const from = runner.path[runner.step - 1];
   const to = runner.path[runner.step];
@@ -63,7 +98,16 @@ function updateRace(elapsed) {
   let furthest = -1;
   for (const runner of field) {
     const done = time >= runner.finish;
-    const position = distanceAt(runner, time);
+    while (runner.phase < runner.phases.length - 1 && time >= runner.phases[runner.phase].end) runner.phase++;
+    const phase = runner.phases[runner.phase];
+    const mode = done || elapsed < 0 ? '' : phase.mode;
+    if (runner.lane.dataset.effect !== mode) {
+      runner.lane.dataset.effect = mode;
+      runner.effect.textContent = {confused:'?', sleep:'Zzz', boost:'!'}[mode] || '';
+      if (mode) runner.lane.setAttribute('aria-label', runner.name + ', ' + {confused:'confused',sleep:'sleeping',boost:'double speed'}[mode]);
+      else runner.lane.removeAttribute('aria-label');
+    }
+    const position = done ? 1 : distanceAt(runner, phase.movement + (time - phase.start) * phase.rate);
     runner.track.style.setProperty('--distance', position * 100 + '%');
     if (done && !runner.result.textContent) {
       const place = finishOrder.indexOf(runner);
@@ -113,11 +157,14 @@ function lineUp() {
   elapsedAtPause = 0;
   music.pause();
   music.currentTime = 0;
-  draft.clear();
+  draft.showCourse();
   field = names.map(enterRace);
   finishOrder = [...field].sort((a, b) => a.finish - b.finish);
   lanes.replaceChildren(...field.map(runner => runner.lane));
   action.textContent = 'Start race';
+  action.hidden = false;
+  skip.hidden = true;
+  saved.hidden = !draft.loadSaved();
   sound.hidden = true;
   updateRace(-1);
 }
@@ -125,9 +172,8 @@ function lineUp() {
 export function openDerby(trigger) {
   opener = trigger;
   derby.showModal();
-  if (draft.restore()) return;
   if (!field.length) lineUp();
-  action.focus({preventScroll:true});
+  if (!action.hidden) action.focus({preventScroll:true});
 }
 
 function playMusic() {
@@ -136,19 +182,23 @@ function playMusic() {
   });
 }
 
-action.addEventListener('click', event => {
-  if (startTime === null) {
-    startTime = performance.now() - elapsedAtPause;
-    action.textContent = 'Skip to results';
-    sound.textContent = music.muted ? 'Unmute music' : 'Mute music';
-    sound.hidden = false;
-    playMusic();
-    tick(performance.now());
-  } else if (event.detail < 2) {
-    stopTicker();
-    updateRace(finishOrder[finishOrder.length - 1].finish);
-  }
+action.addEventListener('click', () => {
+  if (startTime !== null || action.hidden) return;
+  startTime = performance.now() - elapsedAtPause;
+  action.hidden = true;
+  saved.hidden = true;
+  skip.hidden = false;
+  sound.textContent = music.muted ? 'Unmute music' : 'Mute music';
+  sound.hidden = false;
+  playMusic();
+  tick(performance.now());
 });
+skip.addEventListener('click', () => {
+  if (startTime === null) return;
+  stopTicker();
+  updateRace(finishOrder.at(-1).finish);
+});
+saved.addEventListener('click', () => draft.showSaved());
 sound.addEventListener('click', () => {
   if (music.paused) {
     music.muted = false;
@@ -166,6 +216,8 @@ function pauseRace() {
   elapsedAtPause = performance.now() - startTime;
   startTime = null;
   action.textContent = 'Resume race';
+  action.hidden = false;
+  skip.hidden = true;
   call.textContent = 'Race paused';
   sound.hidden = true;
   derby.classList.remove('derby-running');

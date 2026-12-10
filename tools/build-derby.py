@@ -21,7 +21,7 @@ def standalone_script(filename):
 
 def build():
     dialog = re.search(r'<dialog id="snail-derby".*?</dialog>', read("index.html"), re.DOTALL).group()
-    dialog = dialog.replace("assets/final-countdown.mp3", data_url("assets/final-countdown.mp3", "audio/mpeg"))
+    dialog = re.sub(r"assets/final-countdown\.mp3(?:\?v=\d+)?", data_url("assets/final-countdown.mp3", "audio/mpeg"), dialog)
     styles = read("snail-race.css")
     for path in ("assets/grain.png", "assets/derby-snails.png"):
         styles = styles.replace(path, data_url(path, "image/png"))

@@ -1,10 +1,10 @@
 // The Airbnb photo tour and the host's Esopus House gallery show five distinct rooms.
 const rooms = [
-  {id:'main-queen', name:'Downstairs queen', detail:'Main floor · Queen bed and desk'},
-  {id:'main-bunks', name:'Bunk & single', detail:'Main floor · Bunk with double lower bed, plus a single'},
-  {id:'upstairs-bunks', name:'Game-room bunks', detail:'Upstairs · Two twin bunk sets beside the media room'},
-  {id:'upstairs-queen', name:'Upstairs queen', detail:'Upstairs · Queen bed and desk'},
-  {id:'terrace', name:'Terrace suite', detail:'Upstairs · Private deck and sitting area'}
+  {id:'main-queen', name:'Downstairs queen', detail:'1 queen · Desk'},
+  {id:'main-bunks', name:'Downstairs bunk room', detail:'1 bunk with a double lower bed + 1 twin'},
+  {id:'upstairs-bunks', name:'Game-room bunks', detail:'2 twin bunk sets · Upstairs'},
+  {id:'upstairs-queen', name:'Upstairs queen', detail:'1 queen · Desk'},
+  {id:'terrace', name:'Terrace suite', detail:'1 bed · Sitting area and private deck'}
 ];
 const storageKey = 'cabin-2026-bedroom-draft-v1';
 
@@ -21,12 +21,11 @@ export function bedroomDraft(derby, names, newRace) {
 
   function save() {
     try {
-      if (state) localStorage.setItem(storageKey, JSON.stringify(state));
-      else localStorage.removeItem(storageKey);
+      localStorage.setItem(storageKey, JSON.stringify(state));
     } catch { /* The open page still holds the draft when storage is unavailable. */ }
   }
 
-  function restore() {
+  function loadSaved() {
     try {
       const saved = JSON.parse(localStorage.getItem(storageKey));
       if (Array.isArray(saved?.order) && saved.order.length === names.length &&
@@ -34,7 +33,6 @@ export function bedroomDraft(derby, names, newRace) {
           Array.isArray(saved.picks) && saved.picks.length === new Set(saved.picks).size &&
           saved.picks.every(id => rooms.some(room => room.id === id))) state = saved;
     } catch { /* A new race can start if the saved draft cannot be read. */ }
-    if (state) render();
     return Boolean(state);
   }
 
@@ -60,7 +58,6 @@ export function bedroomDraft(derby, names, newRace) {
       button.querySelector('.derby-claim').textContent = pick === -1 ? '' : 'Picked by ' + order[pick].name;
     }
     undo.hidden = !picks.length;
-    replay.hidden = Boolean(current && picks.length);
     derby.classList.remove('derby-running');
   }
 
@@ -70,7 +67,14 @@ export function bedroomDraft(derby, names, newRace) {
     button.type = 'button';
     button.value = room.id;
     button.className = 'derby-room';
-    button.innerHTML = '<span class="derby-room-label"><b></b><small></small><em class="derby-claim"></em></span>';
+    button.innerHTML = '<span class="derby-room-label"><b></b><small></small></span><em class="derby-claim"></em>';
+    if (room.photo) {
+      const photo = document.createElement('img');
+      photo.alt = '';
+      photo.loading = 'lazy';
+      photo.src = room.photo;
+      button.prepend(photo);
+    }
     button.querySelector('b').textContent = room.name;
     button.querySelector('small').textContent = room.detail;
     item.append(button);
@@ -92,12 +96,16 @@ export function bedroomDraft(derby, names, newRace) {
   });
   replay.addEventListener('click', () => {
     newRace();
-    footer.querySelector('button').focus({preventScroll:true});
+    footer.querySelector('.derby-go').focus({preventScroll:true});
   });
 
   return {
-    restore,
-    visible:() => !panel.hidden,
+    loadSaved,
+    showSaved() {
+      if (!state) return;
+      render();
+      turn.focus({preventScroll:true});
+    },
     begin(order) {
       state = {order, picks:[]};
       save();
@@ -105,9 +113,7 @@ export function bedroomDraft(derby, names, newRace) {
       derby.scrollTop = 0;
       turn.focus({preventScroll:true});
     },
-    clear() {
-      state = null;
-      save();
+    showCourse() {
       panel.hidden = true;
       course.hidden = false;
       footer.hidden = false;
