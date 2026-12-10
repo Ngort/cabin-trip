@@ -1,7 +1,7 @@
 import { bedroomDraft } from './bedroom-draft.js?v=7';
 
 import { derbySounds } from './derby-sounds.js?v=3';
-import { planField, phaseAt, positionAt } from './derby-course.js?v=2';
+import { planField, phaseAt, positionAt } from './derby-course.js?v=3';
 
 const derby = document.getElementById('snail-derby');
 const lanes = derby.querySelector('.derby-lanes');

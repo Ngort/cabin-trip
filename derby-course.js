@@ -1,11 +1,14 @@
 // Mean time per stride for fields of one through five. Calibrated against the
 // penultimate finish with both the distance feedback and random incidents on.
-const strideMs = [0, 867, 995, 993, 987, 979];
+const strideMs = [0, 832, 815, 800, 774, 763];
 const paceInterval = 500;
-// At five percentage points behind the pack center, an ordinary stride runs
-// about 2.2x faster. The limits keep even the widest gap visibly raceable.
-const gapGain = 16;
-const maxPace = 2.6;
+// A small change to ordinary stride pace complements the visible effects.
+const maxPace = 1.05;
+const eventInterval = 1280;
+
+function nextRoll() {
+  return eventInterval * (.6 + .8 * Math.random());
+}
 
 function exponential(mean) {
   return -Math.log1p(-Math.random()) * mean;
@@ -21,7 +24,7 @@ function drawPath(mean) {
   }
   // path uses the snail's ordinary movement clock. paces maps race time to
   // that clock. phases records unsplit incidents for the badges and audio.
-  return {path, movement:0, finish:Infinity, paces:[],
+  return {path, movement:0, finish:Infinity, nextCheck:2000 + nextRoll(), paces:[],
     phases:[{mode:'', start:0, end:Infinity, rate:1}]};
 }
 
@@ -56,9 +59,13 @@ export function positionAt(runner, time) {
 
 function applyIncident(runner, time, rank) {
   const roll = Math.random();
-  const confused = .48 - .40 * rank;
-  const sleep = .14;
-  const boost = .05 + .50 * rank;
+  // Rank is zero for the leader and one for the trailer. A nap is a net
+  // setback even after its wake-up boost, so its odds also favor the leader.
+  const front = Math.max(0, 1 - 2 * rank);
+  const back = Math.max(0, 2 * rank - 1);
+  const confused = .035 + .61 * front;
+  const sleep = .065 + .20 * front;
+  const boost = .06 + .82 * back;
   if (roll >= confused + sleep + boost) return;
   // Leave enough movement for the full boost, even at maximum catch-up pace.
   if (roll >= confused && runner.path.at(-1).time - runner.movement <= 4000 * maxPace) return;
@@ -78,43 +85,40 @@ function applyIncident(runner, time, rank) {
 
 export function planField(count) {
   const runners = Array.from({length:count}, () => drawPath(strideMs[count]));
-  const checks = [];
-  for (let lane = 0; lane < count; lane++) {
-    for (const start of [4000, 16000]) {
-      checks.push({lane, time:start + 4000 * Math.random()});
-    }
-  }
-  checks.sort((a, b) => a.time - b.time);
-  let checkIndex = 0, time = 0, unfinished = count;
+  let time = 0, unfinished = count;
   while (unfinished) {
     const distances = runners.map(r => distanceAt(r, r.movement));
     const center = distances.reduce((a, b) => a + b, 0) / count;
-    while (checkIndex < checks.length && checks[checkIndex].time <= time) {
-      const {lane} = checks[checkIndex++];
-      if (Number.isFinite(runners[lane].finish)) continue;
+    for (let lane = 0; lane < count; lane++) {
+      const runner = runners[lane];
+      if (runner.nextCheck > time) continue;
       let ahead = 0;
       for (let i = 0; i < count; i++) {
         if (i === lane) continue;
         ahead += distances[i] === distances[lane] ? .5 : Number(distances[i] > distances[lane]);
       }
-      applyIncident(runners[lane], time, count === 1 ? .5 : ahead / (count - 1));
+      applyIncident(runner, time, count === 1 ? .5 : ahead / (count - 1));
+      // Give the snail a stretch of ordinary racing after the whole incident,
+      // including both the nap and wake-up boost, before it can roll again.
+      runner.nextCheck = Math.max(time, runner.phases.at(-1).start) + nextRoll();
     }
     // Split exactly at incident boundaries so sleep and boost durations are
     // independent of drawing speed or the frequency of pace updates.
     const phases = runners.map(r => phaseAt(r, time));
-    const nextTime = Math.min(time + paceInterval, checks[checkIndex]?.time ?? Infinity,
+    const nextTime = Math.min(time + paceInterval, ...runners.map(r => r.nextCheck),
       ...phases.map(p => p.end > time ? p.end : Infinity));
     for (let i = 0; i < count; i++) {
       const runner = runners[i];
       if (Number.isFinite(runner.finish)) continue;
       const gap = center - distances[i];
-      const pace = Math.max(.32, Math.min(maxPace, Math.exp(gapGain * gap)));
+      const pace = 1 + Math.max(1 - maxPace, Math.min(maxPace - 1, .6 * gap));
       const rate = phases[i].rate * pace;
       runner.paces.push({time, movement:runner.movement, rate});
       const end = runner.path.at(-1).time;
       if (rate > 0 && runner.movement + (nextTime - time) * rate >= end) {
         runner.finish = time + (end - runner.movement) / rate;
         runner.phases.at(-1).end = runner.finish;
+        runner.nextCheck = Infinity;
         runner.movement = end;
         unfinished--;
       } else {
