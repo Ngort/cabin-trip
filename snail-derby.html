@@ -370,7 +370,7 @@ button.derby-name:disabled { opacity:1; cursor:default; }
         <button class="derby-skip derby-secondary" type="button" hidden>Skip to results</button></div>
       <div class="derby-controls">
         <button class="derby-action derby-go" type="button">Start race</button>
-        <button class="derby-sound derby-secondary" type="button" hidden>Mute music</button>
+        <button class="derby-sound derby-secondary" type="button" hidden>Mute sound</button>
         <button class="derby-reset derby-secondary" type="button" hidden>Restore all five snails</button>
         <button class="derby-saved derby-secondary" type="button" hidden>View saved bedroom draft</button>
       </div>
@@ -479,6 +479,120 @@ function planField(count) {
     applyIncident(runner, time, count === 1 ? .5 : ahead / (count - 1));
   }
   return runners;
+}
+
+// Original pulse and triangle-wave effects. All cue times use the race clock.
+function derbySounds() {
+  let context, volume, session;
+  const voices = new Set();
+
+  function mute(muted) {
+    if (!volume) return;
+    volume.gain.setTargetAtTime(muted ? 0 : 1, context.currentTime, .008);
+  }
+
+  function stop() {
+    if (!session) return;
+    session.disconnect();
+    for (const source of voices) source.stop();
+    voices.clear();
+    session = null;
+  }
+
+  function tone(start, length, wave, pitches, level, cutoff, rasp = false) {
+    const end = Math.min(start + length, cutoff);
+    if (end - start < .018) return;
+    const oscillator = context.createOscillator();
+    const envelope = context.createGain();
+    const filter = context.createBiquadFilter();
+    filter.type = 'lowpass';
+    filter.frequency.value = rasp ? 680 : 3100;
+    oscillator.type = wave;
+    oscillator.frequency.setValueAtTime(pitches[0][1], start);
+    for (const [fraction, hz] of pitches.slice(1)) {
+      oscillator.frequency.exponentialRampToValueAtTime(hz, start + fraction * length);
+    }
+    envelope.gain.setValueAtTime(.0001, start);
+    envelope.gain.exponentialRampToValueAtTime(level, start + Math.min((end-start)/3, rasp ? .12 : .008));
+    envelope.gain.exponentialRampToValueAtTime(.0001, end);
+    oscillator.connect(filter);
+    if (rasp) {
+      // A fluttering sawtooth gives the breath its soft, throaty rattle.
+      const flutter = context.createOscillator();
+      const depth = context.createGain();
+      flutter.type = 'triangle';
+      flutter.frequency.setValueAtTime(16, start);
+      flutter.frequency.linearRampToValueAtTime(25, end);
+      depth.gain.value = 11;
+      flutter.connect(depth);
+      depth.connect(oscillator.frequency);
+      track(flutter, start, end, [depth]);
+    }
+    filter.connect(envelope);
+    envelope.connect(session);
+    track(oscillator, start, end, [filter, envelope]);
+  }
+
+  function track(source, start, end, nodes) {
+    voices.add(source);
+    source.onended = () => {
+      voices.delete(source);
+      source.disconnect();
+      nodes.forEach(node => node.disconnect());
+    };
+    source.start(start);
+    source.stop(end);
+  }
+
+  function start(field, elapsedNow, cutoffMs, muted) {
+    stop();
+    const Audio = window.AudioContext || window.webkitAudioContext;
+    if (!Audio) return;
+    try {
+      if (!context) {
+        context = new Audio();
+        volume = context.createGain();
+        volume.connect(context.destination);
+      }
+      const bus = context.createGain();
+      session = bus;
+      bus.connect(volume);
+      volume.gain.cancelScheduledValues(context.currentTime);
+      volume.gain.value = muted ? 0 : 1;
+      // Resume inside the Start gesture. Account for device wake-up latency.
+      context.resume().then(() => {
+        if (session !== bus) return;
+        const elapsed = elapsedNow();
+        const now = context.currentTime;
+        const origin = now - elapsed / 1000;
+        const cutoff = origin + cutoffMs / 1000;
+        if (cutoff <= now) return;
+        bus.gain.setValueAtTime(0, cutoff);
+        for (const runner of field) {
+          for (const phase of runner.phases) {
+            const at = origin + phase.start / 1000;
+            if (!phase.mode || at >= cutoff) continue;
+            function play(offset, length, wave, pitches, level, rasp = false) {
+              if (at + offset >= now) tone(at + offset, length, wave, pitches, level, cutoff, rasp);
+            }
+            if (phase.mode === 'confused') {
+              play(0, .14, 'square', [[0,470],[.6,365],[1,390]], .085);
+              play(.17, .23, 'triangle', [[0,375],[.6,515],[1,480]], .15);
+            } else if (phase.mode === 'sleep') {
+              for (const breath of [0, 1.7, 3.4]) {
+                play(breath, .69, 'sawtooth', [[0,98],[.72,153],[1,130]], .20, true);
+                play(breath + .78, .46, 'triangle', [[0,143],[.35,110],[1,83]], .17);
+              }
+            } else if (phase.mode === 'boost') {
+              play(0, .07, 'square', [[0,790],[1,990]], .09);
+              play(.075, .18, 'square', [[0,1190],[.28,1520],[1,1440]], .095);
+            }
+          }
+        }
+      }).catch(() => {}); // Visual markers stay available on silent devices.
+    } catch { /* An unavailable audio device must not interrupt the race. */ }
+  }
+  return {start, stop, mute};
 }
 
 // The Airbnb photo tour and the host's Esopus House gallery show five distinct rooms.
@@ -619,6 +733,7 @@ const skip = derby.querySelector('.derby-skip');
 const saved = derby.querySelector('.derby-saved');
 const music = derby.querySelector('.derby-music');
 const sound = derby.querySelector('.derby-sound');
+const effects = derbySounds();
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 const names = ['Selena', 'Rico', 'Juliardo', 'Tyler', 'Emily'];
 const colors = ['#9d3f41', '#325c82', '#b3672f', '#326c55', '#795080'];
@@ -771,6 +886,7 @@ function updateRace(elapsed) {
   derby.classList.toggle('derby-running', elapsed >= 0 && !finished);
   if (finished) {
     startTime = null;
+    effects.stop();
     music.pause();
     draft.begin(finishOrder.map(({name, finish}) => ({name, finish:finish <= cutoff ? finish : null})));
   }
@@ -823,9 +939,7 @@ function openDerby(trigger) {
 }
 
 function playMusic() {
-  music.play().catch(() => {
-    if (startTime !== null) sound.textContent = 'Play music';
-  });
+  music.play().catch(() => { /* The race can continue with effects alone. */ });
 }
 
 action.addEventListener('click', () => {
@@ -841,8 +955,9 @@ action.addEventListener('click', () => {
   action.hidden = true;
   saved.hidden = true;
   skip.hidden = false;
-  sound.textContent = music.muted ? 'Unmute music' : 'Mute music';
+  sound.textContent = music.muted ? 'Unmute sound' : 'Mute sound';
   sound.hidden = false;
+  effects.start(field, () => performance.now() - startTime, cutoffTime(), music.muted);
   playMusic();
   tick(performance.now());
 });
@@ -853,16 +968,14 @@ skip.addEventListener('click', () => {
 });
 saved.addEventListener('click', () => { finishEdit(); draft.showSaved(); });
 sound.addEventListener('click', () => {
-  if (music.paused) {
-    music.muted = false;
-    playMusic();
-  } else {
-    music.muted = !music.muted;
-  }
-  sound.textContent = music.muted ? 'Unmute music' : 'Mute music';
+  music.muted = !music.muted;
+  if (!music.muted && music.paused) playMusic();
+  effects.mute(music.muted);
+  sound.textContent = music.muted ? 'Unmute sound' : 'Mute sound';
 });
 derby.querySelector('.derby-close').addEventListener('click', () => derby.close());
 function pauseRace() {
+  effects.stop();
   stopTicker();
   music.pause();
   if (startTime === null) return;

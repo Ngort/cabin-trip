@@ -31,7 +31,7 @@ def build():
         url = data_url(f"assets/fonts/{filename}.woff2", "font/woff2")
         fonts.append(f'@font-face{{font-family:{family};src:url({url}) format("woff2");font-display:swap}}')
         licenses.append(read(f"assets/fonts/{filename}-license.txt"))
-    scripts = "\n".join(standalone_script(name) for name in ("derby-course.js", "bedroom-draft.js", "snail-race.js"))
+    scripts = "\n".join(standalone_script(name) for name in ("derby-course.js", "derby-sounds.js", "bedroom-draft.js", "snail-race.js"))
     # Read every referenced room photo so a missing image fails the offline build.
     scripts = re.sub(r"assets/bedrooms/[\w-]+\.webp", lambda m: data_url(m[0], "image/webp"), scripts)
     base_styles = """

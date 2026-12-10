@@ -1,5 +1,6 @@
 import { bedroomDraft } from './bedroom-draft.js?v=5';
 
+import { derbySounds } from './derby-sounds.js?v=1';
 import { planField, phaseAt, positionAt } from './derby-course.js?v=1';
 
 const derby = document.getElementById('snail-derby');
@@ -11,6 +12,7 @@ const skip = derby.querySelector('.derby-skip');
 const saved = derby.querySelector('.derby-saved');
 const music = derby.querySelector('.derby-music');
 const sound = derby.querySelector('.derby-sound');
+const effects = derbySounds();
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 const names = ['Selena', 'Rico', 'Juliardo', 'Tyler', 'Emily'];
 const colors = ['#9d3f41', '#325c82', '#b3672f', '#326c55', '#795080'];
@@ -163,6 +165,7 @@ function updateRace(elapsed) {
   derby.classList.toggle('derby-running', elapsed >= 0 && !finished);
   if (finished) {
     startTime = null;
+    effects.stop();
     music.pause();
     draft.begin(finishOrder.map(({name, finish}) => ({name, finish:finish <= cutoff ? finish : null})));
   }
@@ -215,9 +218,7 @@ export function openDerby(trigger) {
 }
 
 function playMusic() {
-  music.play().catch(() => {
-    if (startTime !== null) sound.textContent = 'Play music';
-  });
+  music.play().catch(() => { /* The race can continue with effects alone. */ });
 }
 
 action.addEventListener('click', () => {
@@ -233,8 +234,9 @@ action.addEventListener('click', () => {
   action.hidden = true;
   saved.hidden = true;
   skip.hidden = false;
-  sound.textContent = music.muted ? 'Unmute music' : 'Mute music';
+  sound.textContent = music.muted ? 'Unmute sound' : 'Mute sound';
   sound.hidden = false;
+  effects.start(field, () => performance.now() - startTime, cutoffTime(), music.muted);
   playMusic();
   tick(performance.now());
 });
@@ -245,16 +247,14 @@ skip.addEventListener('click', () => {
 });
 saved.addEventListener('click', () => { finishEdit(); draft.showSaved(); });
 sound.addEventListener('click', () => {
-  if (music.paused) {
-    music.muted = false;
-    playMusic();
-  } else {
-    music.muted = !music.muted;
-  }
-  sound.textContent = music.muted ? 'Unmute music' : 'Mute music';
+  music.muted = !music.muted;
+  if (!music.muted && music.paused) playMusic();
+  effects.mute(music.muted);
+  sound.textContent = music.muted ? 'Unmute sound' : 'Mute sound';
 });
 derby.querySelector('.derby-close').addEventListener('click', () => derby.close());
 function pauseRace() {
+  effects.stop();
   stopTicker();
   music.pause();
   if (startTime === null) return;
