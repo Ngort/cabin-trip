@@ -1,5 +1,7 @@
 import { bedroomDraft } from './bedroom-draft.js?v=4';
 
+import { planField, phaseAt, positionAt } from './derby-course.js?v=1';
+
 const derby = document.getElementById('snail-derby');
 const lanes = derby.querySelector('.derby-lanes');
 const call = derby.querySelector('.derby-call');
@@ -25,15 +27,6 @@ try {
         typeof r.name === 'string' && r.name.trim())) roster = savedRoster;
 } catch { /* Use the original field when storage is unavailable. */ }
 const places = ['1st', '2nd', '3rd', '4th', '5th'];
-// With exponential step lengths averaging 1/32 of a track, the crossing
-// step is K = 1 + Poisson(32). In mean step-time units T | K ~ Gamma(K,1).
-// Each of two windows independently adds 3 s with probability .55. A nap
-// costs 5 s and recovers 2 s at double speed. With G the resulting mixture
-// of finish-time CDFs, integrating 1 - 5G^4 + 4G^5 gives E[fourth] = 30 s.
-// Integrate the corresponding penultimate order statistic for smaller fields.
-// With a single entrant, target its own finish at 30 seconds.
-const meanStepMs = [0, 809.090908, 943.642677, 815.139948, 756.690721, 720.805596];
-const incidentChance = .55;
 let field = null;
 let finishOrder = [];
 let startTime = null;
@@ -118,49 +111,7 @@ resetRoster.addEventListener('click', () => {
   action.focus();
 });
 
-function exponential(mean) {
-  return -Math.log1p(-Math.random()) * mean;
-}
-
-// Map wall time to the snail's ordinary movement clock. A sleeping snail
-// has four seconds of ordinary movement reserved for its two-second boost.
-function planIncidents(movingTime) {
-  const phases = [];
-  let wall = 0, movement = 0;
-  function add(mode, duration, rate) {
-    if (duration <= 0) return;
-    phases.push({mode, start:wall, end:wall + duration, movement, rate});
-    wall += duration;
-    movement += duration * rate;
-  }
-  for (let half = 0; half < 2; half++) {
-    const end = movingTime * (half + 1) / 2;
-    const available = end - movement;
-    if (Math.random() < incidentChance) {
-      const sleep = available > 4000 && Math.random() < .5;
-      add('', (.05 + .9 * Math.random()) * (available - (sleep ? 4000 : 0)), 1);
-      if (sleep) {
-        add('sleep', 5000, 0);
-        add('boost', 2000, 2);
-      } else {
-        add('confused', 3000, 0);
-      }
-    }
-    add('', end - movement, 1);
-  }
-  return phases;
-}
-
-function enterRace({name, slot}) {
-  const path = [{time:0, distance:0}];
-  let distance = 0;
-  let finish = 0;
-  while (distance < 1) {
-    distance = Math.min(1, distance + exponential(1 / 32));
-    finish += exponential(meanStepMs[roster.length]);
-    path.push({time:finish, distance});
-  }
-  const phases = planIncidents(finish);
+function enterRace({name, slot}, plan) {
   const lane = document.createElement('li');
   lane.className = 'derby-lane';
   lane.innerHTML = '<div class="derby-runner"><button type="button" class="derby-name"></button><input class="derby-edit" aria-label="Snail name" maxlength="40" hidden><small class="derby-place"></small></div>' +
@@ -175,19 +126,8 @@ function enterRace({name, slot}) {
   lane.style.setProperty('--silk', colors[slot]);
   lane.querySelector('.derby-name').setAttribute('aria-label', 'Edit ' + name);
   lane.querySelector('.derby-name').textContent = name;
-  return {name, slot, path, phases, phase:0, step:1, finish:phases.at(-1).end, lane,
+  return {...plan, name, slot, lane,
     track:lane.querySelector('.derby-track'), result:lane.querySelector('.derby-place'), effect:lane.querySelector('.derby-effect')};
-}
-
-function distanceAt(runner, time) {
-  if (time >= runner.path.at(-1).time) return 1;
-  while (time >= runner.path[runner.step].time) runner.step++;
-  const from = runner.path[runner.step - 1];
-  const to = runner.path[runner.step];
-  // Rest briefly, then extend into the next stride.
-  const fraction = Math.max(0, ((time - from.time) / (to.time - from.time) - .18) / .82);
-  const eased = fraction * fraction * (3 - 2 * fraction);
-  return from.distance + (to.distance - from.distance) * eased;
 }
 
 function updateRace(elapsed) {
@@ -196,8 +136,7 @@ function updateRace(elapsed) {
   let furthest = -1;
   for (const runner of field) {
     const done = time >= runner.finish;
-    while (runner.phase < runner.phases.length - 1 && time >= runner.phases[runner.phase].end) runner.phase++;
-    const phase = runner.phases[runner.phase];
+    const phase = phaseAt(runner, time);
     const mode = done || elapsed < 0 ? '' : phase.mode;
     if (runner.lane.dataset.effect !== mode) {
       runner.lane.dataset.effect = mode;
@@ -205,7 +144,7 @@ function updateRace(elapsed) {
       if (mode) runner.lane.setAttribute('aria-label', runner.name + ', ' + {confused:'confused',sleep:'sleeping',boost:'double speed'}[mode]);
       else runner.lane.removeAttribute('aria-label');
     }
-    const position = done ? 1 : distanceAt(runner, phase.movement + (time - phase.start) * phase.rate);
+    const position = positionAt(runner, time, phase);
     runner.track.style.setProperty('--distance', position * 100 + '%');
     if (done && !runner.result.textContent) {
       const place = finishOrder.indexOf(runner);
@@ -257,7 +196,7 @@ function lineUp() {
   music.currentTime = 0;
   draft.showCourse();
   finishEdit();
-  field = roster.map(enterRace);
+  field = planField(roster.length).map((plan, i) => enterRace(roster[i], plan));
   finishOrder = [...field].sort((a, b) => a.finish - b.finish);
   lanes.replaceChildren(...field.map(runner => runner.lane));
   action.textContent = 'Start race';
