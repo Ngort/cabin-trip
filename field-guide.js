@@ -220,6 +220,7 @@ const lightColors = [
   [246, 245, 236], // daylight on linen
   [217, 215, 193], // Cambridge
   [191, 165, 144], // supper
+  [153, 138, 130], // Chicopee
   [115, 111, 116], // the hills at dusk
   [52, 55, 54],    // arriving after dark
   [45, 36, 31]     // the hearth
